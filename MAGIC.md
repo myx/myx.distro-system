@@ -15,14 +15,14 @@ Team-owned notes for the magic-* team. Durable facts this package's `README.md`,
 
 - The call forms, `Require` and `Action`, and the reasons for `command not found`: [Commands](docs/commands.md) and [Troubleshooting](docs/troubleshooting.md). How a tool file is built: [Extension](docs/extension.md).
 - After editing a tool's own source, call `<Tool>.fn.sh`. The `Distro <Tool>` form reuses the function already loaded into the session and reports nothing to say it ignored the edit.
-- Internal calls use `type <FunctionName> >/dev/null 2>&1 || . "$( myx.common which lib/<name> )"`. This stays OS-aware, unlike `myx.common`'s own internal convention, which hardcodes `.Common`.
+- Internal calls use `type <FunctionName> >/dev/null 2>&1 || . "$(myx.common which lib/<name>)"`. This stays OS-aware, unlike `myx.common`'s own internal convention, which hardcodes `.Common`.
 
 ## `Distro <name>` fails outside a console
 
 - `Distro`'s lookup only tries `type`, then `command -v <name>.fn.sh` on `PATH`. Unlike `Require`, it does not search the package list itself. User-facing symptom: [Troubleshooting](docs/troubleshooting.md).
-- `Distro()` is defined at `sh-lib/SystemContext.include:72-99`, and for a non-`--` first argument it checks `type` then sources `<cmd>.fn.sh` from `PATH`. It resolves through `PATH`, never through `MDLT_ORIGIN`.
-- **A call site that must work outside a console takes the standard `*.fn.sh` bootstrap plus `Require <Tool> || :`.** That is the supported way to reach a tool without the console's own `PATH`.
-- **`ListDistroDeclares()` runs `set -e` internally and leaves it on when it returns 0**, so a bare in-process call leaks `set -e` into the caller. `var="$( … )" || status=$?` contains it inside the substitution subshell, which still inherits the exported `MDSC_CACHED`, so caching is not affected by containing it.
+- `Distro` is defined at `sh-lib/SystemContext.include:72-99`, and for a non-`--` first argument it checks `type` then sources `<cmd>.fn.sh` from `PATH`. It resolves through `PATH`, never through `MDLT_ORIGIN`.
+- **A call site that must work outside a console takes the standard `*.fn.sh` bootstrap plus `Require <Tool> ||:`.** That is the supported way to reach a tool without the console's own `PATH`.
+- **`ListDistroDeclares` runs `set -e` internally and leaves it on when it returns 0**, so a bare in-process call leaks `set -e` into the caller. `var="$(…)" || status=$?` contains it inside the substitution subshell, which still inherits the exported `MDSC_CACHED`, so caching is not affected by containing it.
 
 ## `JumpTo.fn.sh` writes `MDSC_INT_CD` into a channel that does not carry it
 
@@ -45,7 +45,7 @@ Team-owned notes for the magic-* team. Durable facts this package's `README.md`,
 
 Follow the standard form for new or edited help. When touching one of these, ask first: do not silently "fix" it, and do not copy the divergent pattern elsewhere.
 
-- Standard `.include` echoes `📘 syntax: ...` lines and, on `--help`, calls `myx.common lib/catMarkdown` on the `.help.md`. These echo Options and Examples as raw `echo` instead: every `Help.ListDistro*.include` in this package **except** `Help.ListDistroScripts.include`, which is standard.
+- Standard `.include` echoes `📘 syntax:...` lines and, on `--help`, calls `myx.common lib/catMarkdown` on the `.help.md`. These echo Options and Examples as raw `echo` instead: every `Help.ListDistro*.include` in this package **except** `Help.ListDistroScripts.include`, which is standard.
 - In `ListDistroDeclares` that duplicate is out of step with its own `.help.md`, listing different options.
 - `--help` vs `--help-syntax` wiring differs per command — inline in the function body, or only in the outer `case "$0"` dispatcher, or `JumpTo`'s own split behaviour.
 
@@ -60,7 +60,7 @@ Follow the standard form for new or edited help. When touching one of these, ask
 
 ## `exit` in a sourced include, and where a context failure actually surfaces
 
-- **An include reports failure with `set +e ; return 1`, never `exit`.** `exit` in a sourced file kills the caller's process, so a cold workspace becomes unprobeable: any caller resolving a spec there dies rather than degrading.
+- **An include reports failure with `set +e; return 1`, never `exit`.** `exit` in a sourced file kills the caller's process, so a cold workspace becomes unprobeable: any caller resolving a spec there dies rather than degrading.
 - **Converting `exit` to `return` is half a change.** A call site that follows the source with an unconditional `return 0` or `shift` swallows the new failure. Convert the sites and add propagation at each sourcer in the same change. Otherwise a fatal failure becomes a silent one.
 - **This package's top-level `case "$1"` reaches `SetInputSpec` only when `$1` matches `--distro-*|--run-from-*|--init-*`.** A tail guard sources the file with the *tool's* own first argument, which does not match. The `.` therefore returns 0 even on a cold workspace, and the context failure appears later at the separate `DistroSystemContext` call. Testing the `.` status at those sites catches nothing.
 - **Tools source this file without testing what follows.** The uniform pattern is source, call context, proceed into an index read, index read fails, tool returns non-zero. The consumer catches it, not the context call. A known property, not a defect to normalise.
@@ -70,7 +70,7 @@ Follow the standard form for new or edited help. When touching one of these, ask
 
 ## Dependency and index engine
 
-- **A consumer reads an index in-process, through `DistroSystemContext --index-*`. It does not spawn `ListDistroProjects.fn.sh` or `ListDistroDeclares.fn.sh` by path.** The index is held in environment variables, named at `sh-lib/SystemContext.include:144-148`: `MDSC_IDAPRJ`, `MDSC_IDODCL` and their siblings. A spawned process therefore starts cold and rebuilds every index it touches, reporting `--index-* no caching` from `sh-lib/system-context/IndexCacheMissDistro.include:88`. Filter by passing the caller's own awk to the same call (`myx.distro-source/sh-scripts/ListProjectSequence.fn.sh:47`, `ListProjectDependants.fn.sh:59`). Intersect a selection with `--intersect-index-*` and the variable name. Cross-tool, the in-process form is `Distro <Tool>`: `sh-scripts/ListDistroDeclares.fn.sh:34` calls `Distro ListDistroProjects --select-execute-default ListDistroDeclares "$@"`, with `Distro()` at `sh-lib/SystemContext.include:72`. Both tools define shell functions (`ListDistroDeclares.fn.sh:10`, `ListDistroProjects.fn.sh:10`), and `ListDistroDeclares` reads the index in-process at its own lines 55 and 65.
+- **A consumer reads an index in-process, through `DistroSystemContext --index-*`. It does not spawn `ListDistroProjects.fn.sh` or `ListDistroDeclares.fn.sh` by path.** The index is held in environment variables, named at `sh-lib/SystemContext.include:144-148`: `MDSC_IDAPRJ`, `MDSC_IDODCL` and their siblings. A spawned process therefore starts cold and rebuilds every index it touches, reporting `--index-* no caching` from `sh-lib/system-context/IndexCacheMissDistro.include:88`. Filter by passing the caller's own awk to the same call (`myx.distro-source/sh-scripts/ListProjectSequence.fn.sh:47`, `ListProjectDependants.fn.sh:59`). Intersect a selection with `--intersect-index-*` and the variable name. Cross-tool, the in-process form is `Distro <Tool>`: `sh-scripts/ListDistroDeclares.fn.sh:34` calls `Distro ListDistroProjects --select-execute-default ListDistroDeclares "$@"`, with `Distro` at `sh-lib/SystemContext.include:72`. Both tools define shell functions (`ListDistroDeclares.fn.sh:10`, `ListDistroProjects.fn.sh:10`), and `ListDistroDeclares` reads the index in-process at its own lines 55 and 65.
 - **`--index-*` takes no workspace argument and cannot be pointed at another workspace.** It gates purely on the calling process's own `${!env}` and `$MDSC_CACHED` (`sh-lib/SystemContext.include:137-176`). To read another workspace, launch in or from that workspace, where the index is native.
 - **A spawned child loses the context whenever the workspace does not vendor its own `myx.distro-*` copy.** `sh-lib/SystemContext.include:6-17` resets `MDSC_CACHED`, `MDSC_SOURCE` and `MDSC_OUTPUT` in any child whose `MDLT_ORIGIN` is not under its own `$MMDAPP/`. This holds whatever `MMDAPP` is set to, which is why spawning loses caching and no environment fiddling recovers it.
 - **The index environment does not survive a workspace switch on its own.** `MDSC_ID*` and `MDSC_MEMORY` cross an `exec`, and the short-circuit below matches `[ -f "${!env}" ]` before any `MDSC_CACHED` test. A switched process can therefore serve the previous workspace's index silently. Clear them as variables at the switch. `${!MDSC_ID*}` prefix expansion covers future variables without duplicating the canonical list. The five spec variables are named explicitly, because a prefix wide enough for them would also catch `MDSC_DETAIL`, `MDSC_CMD` and `MDSC_SELECT_PROJECTS`.
@@ -79,12 +79,12 @@ Follow the standard form for new or edited help. When touching one of these, ask
 - **A spec is the read context for a stage's ingest; a stage runner then exports the build environment for its own builders.** Two mechanisms, not one — a builder asserting a cache root the spec enum does not supply is not a gap in the enum.
 - **The no-cache / no-index path is builder-only.** It exists so the cache builder does not recurse into itself. A non-builder caller reaching it is a bug to fix, never a configuration to choose.
 - **`--distro-path-auto` can select a spec whose `MDSC_CACHED` directory does not exist.** `--distro-from-cached` resolves to `.local/output-cache/prepared` and `--distro-from-output` to `.local/output-cache/distro`, neither necessarily present. The populated `.local/system-index` is reachable only from `--distro-from-source`. Residual cache misses are then a property of input-spec detection rather than of the call form. Open for the human-owner to settle; do not design around it.
-- **A cache entry is published only when its generator reported success, and the generator's own status is what is read.** Three ways lose that status, and each reports a clean read of an empty index. The first is the generator sourced plainly. There its own `set +e ; return 1` disarms the caller, so execution runs straight on to the `mv` that installs the empty output. The second is the generator on the left of a `| tee`, where the status read belongs to `tee`. The third is a sourcing site that follows the `.` with an unconditional `return 0`. An empty entry, once published, keeps answering on the default path after its cause is gone, while `--no-cache` answers correctly. The generator therefore runs as a **tested subshell**, `if ! ( . "$gen" ) >"$tmp"`, which its own first-line `set -e` re-arms. The temp is removed on failure, so any existing entry survives, and every layer propagates.
+- **A cache entry is published only when its generator reported success, and the generator's own status is what is read.** Three ways lose that status, and each reports a clean read of an empty index. The first is the generator sourced plainly. There its own `set +e; return 1` disarms the caller, so execution runs straight on to the `mv` that installs the empty output. The second is the generator on the left of a `| tee`, where the status read belongs to `tee`. The third is a sourcing site that follows the `.` with an unconditional `return 0`. An empty entry, once published, keeps answering on the default path after its cause is gone, while `--no-cache` answers correctly. The generator therefore runs as a **tested subshell**, `if ! ( . "$gen" ) >"$tmp"`, which its own first-line `set -e` re-arms. The temp is removed on failure, so any existing entry survives, and every layer propagates.
 - **`IndexNoCache*Owned.include`'s index build is tested for the same reason**, one layer below. An unavailable project list makes `BuildSingleIndex.awk` emit an index over no projects, which installs clean and empty and then answers every later query.
 - **The freshness test that then serves such a file is a separate, still-open matter.** `sh-lib/SystemContext.include:163-165` and `:346-348` join three conditions with OR, so the weakest satisfied one decides. Open for the human-owner; do not fold it into an unrelated change.
 - **Only `MDSC_DETAIL=full` is a valid measurement run.** The gating is asymmetric: `no caching` (`sh-lib/system-context/IndexCacheMissDistro.include:88`) fires on any non-empty value, while `using env-cached file` (`sh-lib/SystemContext.include:156`) and `using cached` (`:167`) fire only on the literal `full`. At any other value the misses drop to zero while both positive controls silently read zero too, which is indistinguishable from success.
 - `sh-lib/system-context/BuildSequencesFromProvidesAndRequires.awk` topologically sorts the whole `Requires`/`Provides` graph **once** into a flattened sequence file. The view axes and the merged-view join are in [Formats](docs/formats.md).
-- Raw index data falls back in three steps. The first is the cached flat file `$MDSC_CACHED/distro-index.env.inf`, holding `PRJ-<KEY>-<project>=v1:v2` and rebuilt by `BuildSingleIndex.awk` only when stale. The second is the legacy Java path, `Distro DistroSourceCommand --import-from-source ...`. The third is an in-shell awk build cached in `$MDSC_MEMORY` for the session.
+- Raw index data falls back in three steps. The first is the cached flat file `$MDSC_CACHED/distro-index.env.inf`, holding `PRJ-<KEY>-<project>=v1:v2` and rebuilt by `BuildSingleIndex.awk` only when stale. The second is the legacy Java path, `Distro DistroSourceCommand --import-from-source...`. The third is an in-shell awk build cached in `$MDSC_MEMORY` for the session.
 - **The Java path is legacy fallback only.** It may need a patch to stay in sync. Reason about design from the shell implementation, never from the Java.
 - **`BuildSingleIndex.awk` accumulates every provider of a name and appends all of them to the requiring project's requires list.** No first-wins, no selection, no error. Its only stderr output is `⛔ MISSING`, in the `provider_count == 0` branch, so two providers of one name take the success path silently.
 - **The resolver never warns; the user-side check is in [Troubleshooting](docs/troubleshooting.md).** `--distro-source-only` is the named spelling for the `--no-cache --no-index` intent. Its own case arm at `sh-lib/SystemContext.SetInputSpec.include:133` carries the comment `# --no-cache --no-index`. The two are not established as interchangeable, because `sh-lib/help/Help.ListDistroSequence.include:21` passes all three together, which equivalence would make redundant. Pass the pair explicitly unless you have read the arm.
@@ -111,20 +111,23 @@ The clause in the `--index-*` and `--project-index-*` arms of `sh-lib/SystemCont
 - The stated longer-term direction is a goal to stay aligned with, **not a committed design and not a flag spec**. Nothing in it is literal. It may grow to represent any sync method a stage or subsystem needs, beyond the current git clone/pull mechanism (`myx.common`'s `git/clonePull`, invoked from `DistroImage.SyncScriptMaker.include`). It may take on bootstrapping the subsystems themselves as prebuilt bundles, distinct from what `-.local` does at install time. It may also handle other prebuilt or exported artifacts of the kind `DistroImagePublish`/`DistroImageDownload` are meant to produce and consume. Both of those remain unimplemented — no file for either exists.
 - Do not treat this as scope to implement against, or as licence to expand the `docs/commands.md` entry into a spec.
 
-## Sync generator axes (owner, 2026-10-30)
+## Sync generator axes ()
+
 
 - Three independent axes: `--portable` sets bundling, `--xargs` sets the runner, `--parallel [N]` or `--sequence` sets the count.
 - The default runner is `myx.common lib/parallel -S`. The generator never picks xargs by itself. A portable script never uses `Parallel`.
 - Every job runs and every failure is recorded. The run returns non-zero after all jobs end, never on the first failure.
 - The ssh control masters a run opened are closed when it ends.
 
-## The ssh short-path link is the one approved symlink (owner, 2026-11-01)
+## The ssh short-path link is the one approved symlink ()
+
 
 - `DistroImage.SyncScriptMaker.include`, in its `--intern-ssh-mx-root-temp-block` arm, links `~/.ssh/cmx-$$` to the socket folder when that folder's path is over 60 characters. A control socket path must stay under about 104 bytes.
 - The link points at `$MMDAPP/.local/temp/ssh`, or at `~/.ssh/cmx`, never into source. The exit trap removes only the link, with `rm -f`.
 - Runs reuse the control sockets kept in that shared folder. A per-run folder in its place loses them. That change was made on 2026-10-31 and reverted on 2026-11-01.
 
-## The tool form, and the two context options (owner, 2026-10-31)
+## The tool form, and the two context options ()
+
 
 - `sh-scripts/ListDistroDeclares.fn.sh` is the typical correct tool. Its top is the six-line `MMDAPP` validator that tests `$MMDAPP/.local`. Its context block sits only in the `case "$0"` arm, after the help check.
 - `--distro-path-auto` selects the data input: the `MDSC_*` tier a tool reads its index from.
