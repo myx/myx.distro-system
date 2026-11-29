@@ -134,3 +134,16 @@ The clause in the `--index-*` and `--project-index-*` arms of `sh-lib/SystemCont
 - `--run-from-detect` selects the tool origin: where `MDLT_ORIGIN` points.
 - The two answer different questions. Swapping one for the other is a regression, never a cleanup.
 - `DistroSourceCommand.fn.sh` and `DistroImageCommand.fn.sh` wrap Java commands. They are specials and may differ from the typical form.
+
+## The index writer redacts a credential-class provides value
+
+- `BuildSingleIndex.awk` emits `PRJ-PRV-` rows from the same `project-provides.txt` the shell writer produced, and `IndexNoCache*Owned.include` and `DistroSourcePrepare.fn.sh --rebuild-cached-index` both run it. Its redaction repeats the shell writer's rule on the value, so a Provides row a stale per-project file still carries a literal in is redacted on the way into the index.
+- A `Provides` item shaped `<directive>:context-variable:<name>:<operation>[:<arrayKey>]:<value>` ends `:REDACTED` instead of its value, when `<name>` holds a credential word as a whole `_`-separated segment.
+- The word list, and the `import` and `source` exemptions, are the same as the shell writer's, and the section in `myx.distro-source/MAGIC.md` is the one statement of both.
+
+## Finding a symbol's provider: the index file, never a walk
+
+- The provider of a distro symbol stands in the cached flat index, one line a project: `PRJ-PRV-<project>=<symbols...>` in `$MMDAPP/.local/output-cache/prepared/distro-index.env.inf`. Measured 2026-11-26: 0.000 s over a 240 KB file.
+- `ListProjectProvides.fn.sh <project>` answers the other direction only, a project's own symbols.
+- A walk of `/Users/myx/Workspaces` and `/Volumes/ws-2017` for the same answer costs minutes of I/O, and its load holds the machine's pace gate for every session on it.
+- The index is the workspace's own. A symbol no line carries is absent from this index, never from the estate: `DistroSourcePrepare.fn.sh --ingest-distro-index-from-source` refreshes it.

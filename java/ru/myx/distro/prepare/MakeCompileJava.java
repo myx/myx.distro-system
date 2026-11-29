@@ -110,7 +110,7 @@ public class MakeCompileJava {
 	    return;
 	}
 
-	new MakeCompileJava(sourceRoot, outputRoot);
+	new MakeCompileJava(sourceRoot, outputRoot, outputRoot.resolve("distro"));
     }
 
     final List<File> classPaths = new ArrayList<>();
@@ -121,17 +121,15 @@ public class MakeCompileJava {
     final DiagnosticOutput diagnostics;
     final Path outputRoot;
 
-    final List<File> sourcePaths = new ArrayList<>();
-
     final Path sourceRoot;
 
     boolean sourcesFromOutput = false;
 
     ConsoleOutput console = null;
 
-    MakeCompileJava(final Path sourceRoot, final Path outputRoot) throws Exception {
+    MakeCompileJava(final Path sourceRoot, final Path outputRoot, final Path contentRoot) throws Exception {
 	this.sourceRoot = sourceRoot;
-	this.outputRoot = outputRoot.resolve("distro");
+	this.outputRoot = outputRoot;
 
 	this.compiler = ToolProvider.getSystemJavaCompiler();
 
@@ -143,18 +141,11 @@ public class MakeCompileJava {
 
 	{
 	    for (final String classPath : Files.readAllLines(outputRoot.resolve("distro-classpath.txt"))) {
-		this.classPaths.add(new File(classPath));
+		this.classPaths.add(contentRoot.resolve(classPath).toFile());
 
 		this.log("      class-path: " + classPath);
 	    }
 
-	}
-	{
-	    for (final String sourcePath : Files.readAllLines(outputRoot.resolve("java-sourcepath.txt"))) {
-		this.sourcePaths.add(new File(sourcePath));
-
-		this.log("      source-path: " + sourcePath);
-	    }
 	}
     }
 

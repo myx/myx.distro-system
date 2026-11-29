@@ -545,6 +545,8 @@ public class Project {
 		final List<File> fileNames = new ArrayList<>();
 		this.iterateJavaFiles(fileNames, source, null, target);
 
+		Files.createDirectories(target);
+
 		System.err.print("@");
 
 		javaCompiler.compileBatch(//

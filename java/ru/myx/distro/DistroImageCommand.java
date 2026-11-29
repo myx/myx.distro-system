@@ -73,7 +73,7 @@ public class DistroImageCommand extends AbstractDistroCommand {
 	    AbstractCommand.registerOperation(operations, context -> {
 		context.repositories.buildPrepareCompileIndex(//
 			context, //
-			context.outputRoot.resolve("distro").normalize()//
+			context.outputRoot.normalize()//
 		);
 		return true;
 	    }, "--prepare-build-compile-index");
@@ -101,7 +101,7 @@ public class DistroImageCommand extends AbstractDistroCommand {
 		);
 		context.repositories.buildPrepareCompileIndex(//
 			context, //
-			context.cachedRoot.normalize()//
+			context.outputRoot.normalize()//
 		);
 		return true;
 	    }, "--prepare-build");

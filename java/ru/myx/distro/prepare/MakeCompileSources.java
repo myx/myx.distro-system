@@ -34,7 +34,8 @@ public class MakeCompileSources extends AbstractDistroCommand {
 	AbstractCommand.registerOperation(operations, context -> {
 	    final MakeCompileJava javaCompiler = new MakeCompileJava(//
 		    context.sourceRoot.normalize(), //
-		    context.outputRoot.normalize()//
+		    context.outputRoot.normalize(), //
+		    context.outputRoot.normalize().resolve("distro")//
 	    );
 	    javaCompiler.sourcesFromOutput = context.classesFromOutput;
 	    javaCompiler.console = context.console;
@@ -50,7 +51,8 @@ public class MakeCompileSources extends AbstractDistroCommand {
 
 	    final MakeCompileJava javaCompiler = new MakeCompileJava(//
 		    context.sourceRoot.normalize(), //
-		    context.outputRoot.normalize()//
+		    context.outputRoot.normalize(), //
+		    context.outputRoot.normalize().resolve("distro")//
 	    );
 	    javaCompiler.sourcesFromOutput = context.classesFromOutput;
 	    javaCompiler.console = context.console;
@@ -74,7 +76,8 @@ public class MakeCompileSources extends AbstractDistroCommand {
 
 	    final MakeCompileJava javaCompiler = new MakeCompileJava(//
 		    context.sourceRoot.normalize(), //
-		    context.outputRoot.normalize()//
+		    context.outputRoot.normalize(), //
+		    context.outputRoot.normalize().resolve("distro")//
 	    );
 	    javaCompiler.sourcesFromOutput = context.classesFromOutput;
 	    javaCompiler.console = context.console;

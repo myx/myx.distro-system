@@ -267,7 +267,7 @@ public class DistroSourceCommand extends AbstractDistroCommand {
 
 	this.repositories.buildPrepareCompileIndex(//
 		this, //
-		this.cachedRoot.normalize()//
+		this.outputRoot.normalize()//
 	);
     }
 

@@ -58,9 +58,6 @@ class RepositoryBuildSourceContext {
 	Files.write(this.cached.resolve("distro-classpath.txt"), //
 		this.classPathNames, StandardCharsets.UTF_8);
 
-	Files.write(this.cached.resolve("java-sourcepath.txt"), //
-		this.sourcePathNames, StandardCharsets.UTF_8);
-
     }
 
 }
