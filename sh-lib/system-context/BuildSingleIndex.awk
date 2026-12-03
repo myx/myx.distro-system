@@ -65,24 +65,6 @@ BEGIN {
 
 		if ( key == "" || value == "" ) continue
 
-		# a provides context-variable keeps its name, operation and array key, and loses its value when the name is credential-class
-		if (key == "Provides") {
-			itemCount = split(value, itemText, " ")
-			for (i = 1; i <= itemCount; i++) {
-				if (itemText[i] ~ /:context-variable:/) {
-					partCount = split(itemText[i], partText, ":")
-					if (partCount >= 5 && partText[3] ~ /(^|_)(PASSWORD|PASSWD|HTPASSWD|PASSPHRASE|SECRET|TOKEN|APIKEY|API_KEY|PRIVATE_KEY|ACCESS_KEY|CREDENTIALS?)(_|$)/ && partText[4] !~ /^(import|source)$/) {
-						keepCount = (partText[4] ~ /^(insert|append|ensure|update)$/) ? 5 : 4
-						redacted = partText[1] ":" partText[2] ":" partText[3]
-						for (k = 4; k <= keepCount && k <= partCount; k++) redacted = redacted ":" partText[k]
-						itemText[i] = redacted ":REDACTED"
-					}
-				}
-			}
-			value = ""
-			for (i = 1; i <= itemCount; i++) value = value (i > 1 ? " " : "") itemText[i]
-		}
-
 		if (key in want) {
 			if(index(" " data[prj,key], " " value " ") == 0) data[prj,key] = data[prj,key] value " "
 		} else
