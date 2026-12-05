@@ -53,7 +53,7 @@ while [ $# -gt 0 ] ; do
 			fi
 			local candidates="$(
 				DistroSystemContext --index-projects awk -v p="$projectName" '
-					index($0, p) { print }
+					index($0, p) { print ; }
 				'
 			)"
 			[ -n "$candidates" ] || {

@@ -215,12 +215,12 @@ DistroImageSync(){
 					DistroImageSync --intern-print-all-tasks \
 					| DistroImageSync --intern-print-unroll-tasks-from-stdin \
 					| DistroImageSync --intern-print-repo-list-from-stdin \
-					| awk '{ print $1 }' \
+					| awk '{ print $1 ; }' \
 					| sort -u \
 				)"
 
 				awk '
-					NR==FNR { if ($0 != "") covered[$0]=1; next }
+					NR==FNR { if ($0 != "") covered[$0]=1; next ; }
 					{
 						proj = $0
 						for (t in covered) {

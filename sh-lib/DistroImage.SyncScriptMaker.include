@@ -301,9 +301,9 @@ fi
 ## Only a genuine ssh remote takes a control master: `ssh://`, or the scp form `host:path`. Every other
 ## form (`https://`, `git://`, `file://`, a local directory) is left to GitClonePull on its own.
 local SSH_REPO_LIST=$( printf '%s\n' "$REPO_LIST" | awk '
-	$2 ~ /^ssh:\/\// { print ; next }
-	$2 ~ /:\/\// { next }
-	$2 ~ /^[^\/]*:/ { print }
+	$2 ~ /^ssh:\/\// { print ; next ; }
+	$2 ~ /:\/\// { next ; }
+	$2 ~ /^[^\/]*:/ { print ; }
 ' )
 local SSH_USE_ROOT_MX SSH_ROOT_MX_USED
 

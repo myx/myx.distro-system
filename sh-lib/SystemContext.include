@@ -197,7 +197,7 @@ if ! type DistroSystemContext >/dev/null 2>&1 ; then
 						n = split(s, L, "\n")
 						for (i = 1; i <= n; i++) if (L[i] != "") map[L[i]] = 1
 					}
-					$1 in map { print }
+					$1 in map { print ; }
 				' \
 				| "$cmd" "$@"
 				return 0
@@ -358,7 +358,7 @@ if ! type DistroSystemContext >/dev/null 2>&1 ; then
 				return 0
 
 				DistroSystemContext "--index-$idx" awk -v prj="$MDSC_PRJ_NAME" '
-					$1 == prj { print }
+					$1 == prj { print ; }
 				' \
 				| "$cmd" "$@"
 				return 0
@@ -385,7 +385,7 @@ if ! type DistroSystemContext >/dev/null 2>&1 ; then
 						n = split(s, L, "\n")
 						for (i = 1; i <= n; i++) if (L[i] != "") map[L[i]] = 1
 					}
-					$1 in map { print }
+					$1 in map { print ; }
 				' \
 				| "$cmd" "$@"
 				return 0

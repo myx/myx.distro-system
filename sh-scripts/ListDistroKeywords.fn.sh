@@ -86,7 +86,7 @@ ListDistroKeywords(){
 						indexFiltered="$(
 							DistroSystemContext --index-keywords \
 							awk -v m="$columnMatch" '
-								BEGIN { plen = length(m)+1 }
+								BEGIN { plen = length(m)+1 ; }
 								index($2,m)==1 {
 									ro=$1 " " substr($2,plen)
 									if (!x[ro]++) print ro
@@ -98,7 +98,7 @@ ListDistroKeywords(){
 						indexFiltered="$(
 							DistroSystemContext --index-keywords-merged \
 							awk -v m="$columnMatch" '
-								BEGIN { plen = length(m)+1 }
+								BEGIN { plen = length(m)+1 ; }
 								index($3,m)==1 {
 									rm=$1 " " substr($3,plen)
 									if (!x[rm]++) print rm
@@ -129,10 +129,10 @@ ListDistroKeywords(){
 						indexFiltered="$(
 							awk '
 								NR==FNR {
-									{ print $1, $2; map[$1]=1 }
+									{ print $1, $2; map[$1]=1 ; }
 									next
 								}
-								!($1 in map) && !seen[$1]++ { print $1 " -" }
+								!($1 in map) && !seen[$1]++ { print $1 " -" ; }
 							' \
 							<(printf "%s\n" "$indexFiltered") \
 							<(printf "%s\n" "$indexCurrent")
@@ -142,7 +142,7 @@ ListDistroKeywords(){
 
 				indexColumns="$(
 					awk '
-						NR==FNR { key[$1]= (key[$1] ? key[$1] "|" $2 : $2); next }
+						NR==FNR { key[$1]= (key[$1] ? key[$1] "|" $2 : $2); next ; }
 						$1 in key {
 							out = $0 " " key[$1]
 							if (!seen[out]++) print out
