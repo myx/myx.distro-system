@@ -28,10 +28,10 @@ if ! type DistroSystemContext >/dev/null 2>&1 ; then
 				return 0
 			fi
 			
-			local ITEM
-			for ITEM in system source deploy remote agents .local ; do
-				if [ -f "$MDLT_ORIGIN/myx/myx.distro-$ITEM/sh-scripts/${distroCommand%.fn.sh}.fn.sh" ] ; then
-					. "$MDLT_ORIGIN/myx/myx.distro-$ITEM/sh-scripts/${distroCommand%.fn.sh}.fn.sh"
+			local distroItem
+			for distroItem in system source deploy remote agents .local ; do
+				if [ -f "$MDLT_ORIGIN/myx/myx.distro-$distroItem/sh-scripts/${distroCommand%.fn.sh}.fn.sh" ] ; then
+					. "$MDLT_ORIGIN/myx/myx.distro-$distroItem/sh-scripts/${distroCommand%.fn.sh}.fn.sh"
 					return 0
 				fi
 			done
@@ -41,7 +41,7 @@ if ! type DistroSystemContext >/dev/null 2>&1 ; then
 
 	if ! type Action >/dev/null 2>&1 ; then
 		Action(){
-			if [ -z "$1" ] || [ "$1" == "--help" ] ; then
+			if [ -z "$1" ] || [ "$1" = "--help" ] ; then
 				( . "$MDLT_ORIGIN/myx/myx.distro-system/sh-lib/help/Help.ConsoleAction.include" )
 				set +e ; return 1
 			fi
@@ -355,12 +355,6 @@ if ! type DistroSystemContext >/dev/null 2>&1 ; then
 					fi
 				fi
 				. "$MDLT_ORIGIN/myx/myx.distro-system/sh-lib/system-context/IndexCacheMissProject.include" || { set +e ; return 1 ; }
-				return 0
-
-				DistroSystemContext "--index-$idx" awk -v prj="$MDSC_PRJ_NAME" '
-					$1 == prj { print ; }
-				' \
-				| "$cmd" "$@"
 				return 0
 			;;
 			--unroll-filter-match-index-*)

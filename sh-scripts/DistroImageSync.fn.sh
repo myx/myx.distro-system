@@ -46,7 +46,7 @@ DistroImageSync(){
 						local targetSpec sourceUrl sourceBranch
 						cat "$listFile" \
 						| while read -r targetSpec sourceUrl sourceBranch ; do
-							if [ "${targetSpec:0:1}" == "#" ] || [ -z "$targetSpec" ] || [ -z "$sourceUrl" ] ; then
+							if [ "${targetSpec:0:1}" = "#" ] || [ -z "$targetSpec" ] || [ -z "$sourceUrl" ] ; then
 								continue
 							fi
 							echo "$buildStage" "$projectName" "repo" "${targetSpec%%/}" "$sourceBranch:$sourceUrl" "$extra"
@@ -96,7 +96,7 @@ DistroImageSync(){
 			return 0
 		;;
 		--intern-check-build-stage)
-			[ "$MDSC_DETAIL" == "full" ] || echo "> $MDSC_CMD $MDSC_NO_CACHE $MDSC_NO_INDEX $@" >&2
+			[ "$MDSC_DETAIL" = "full" ] || echo "> $MDSC_CMD $MDSC_NO_CACHE $MDSC_NO_INDEX $@" >&2
 
 			shift
 			case "$1" in
@@ -116,7 +116,7 @@ DistroImageSync(){
 			return 0
 		;;
 		--intern-execute-script-from-stdin)
-			[ "$MDSC_DETAIL" == "full" ] || echo "> $MDSC_CMD $MDSC_NO_CACHE $MDSC_NO_INDEX $@" >&2
+			[ "$MDSC_DETAIL" = "full" ] || echo "> $MDSC_CMD $MDSC_NO_CACHE $MDSC_NO_INDEX $@" >&2
 			## The script's own status is the answer: a sync that failed must not report success.
 			( eval "$( cat )" )
 			return $?
