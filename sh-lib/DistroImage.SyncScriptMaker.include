@@ -75,7 +75,7 @@ case "$1" in
 			echo '[ -z "$batchFailed" ] || exit 1'
 			return 0
 		fi
-		batchLimit="$( printf '@%.0s' $(seq 1 $parallelLimit) )"
+		printf -v batchLimit '@%.0s' $(seq 1 $parallelLimit)
 		while read -r itemTarget itemSource useBranch _; do
 			echo "$syncJobPrefix $syncJobCommand" "$itemTarget" "$itemSource" "$useBranch" ' </dev/null & batchJobs="$batchJobs $!" # parallel'
 			rowCounter="${rowCounter}@"
@@ -336,7 +336,7 @@ if [ -z "$SYNC_NO_SSH_MX" ] && [ "$(printf '%s\n' "$SSH_REPO_LIST" | wc -l)" -gt
 		)
 
 		# one master per 4 repos, capped at 8
-		local SERVER_REPOS=$(printf '%s\n' "$SERVER_REPO_LIST" | awk 'END{print NR}')
+		local SERVER_REPOS=$(printf '%s\n' "$SERVER_REPO_LIST" | awk 'END{print NR ; }')
 		local MASTER_COUNT=$(( ( $SERVER_REPOS + 6) / 7 )) ; [ "$MASTER_COUNT" -gt 8 ] && MASTER_COUNT=8
 
 		if [ "$MASTER_COUNT" = 1 ] || [ -n "$SYNC_ONE_SSH_MX" ] || [ "$parallelLimit" = 1 ] ; then

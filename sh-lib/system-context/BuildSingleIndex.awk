@@ -128,7 +128,7 @@ END {
 	while (qt > 0) {
 		prj = queue[qt]                       # peek from right (do not pop yet)
 
-		if (prj in flushed) { qt--; continue }    # pop/delete on the right if already flushed
+		if (prj in flushed) { qt--; continue ; }    # pop/delete on the right if already flushed
 
 		# per-iteration visitedMap
 		delete visited
@@ -146,8 +146,8 @@ END {
 			r = work[idx++]
 			# treat r as a project if it exists in providesMap (provider_count[r] present)
 			if (provider_count[r]) {
-				if (r in flushed) { continue }    # flushed -> satisfied, skip
-				if (visited[r]) { continue }      # visited -> skip, do not increment unflushed
+				if (r in flushed) { continue ; }    # flushed -> satisfied, skip
+				if (visited[r]) { continue ; }      # visited -> skip, do not increment unflushed
 				unflushed++
 				queue[++qt] = r
 				visited[r] = 1
@@ -206,7 +206,7 @@ END {
 
 	printf "PRJS="
 	sep=""
-	for (prj in projects) { printf "%s%s", sep, projects[prj]; sep=" " ; }
+	for (j = 1; j <= fc; j++) { printf "%s%s", sep, projects[j]; sep=" " ; }
 	print ""
 
 }

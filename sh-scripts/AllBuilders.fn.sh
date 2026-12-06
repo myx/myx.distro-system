@@ -71,7 +71,7 @@ AllBuilders(){
 
 		if [ -f "$cacheFile" ] && [ -f "$buildDate" ] && [ ! "$cacheFile" -ot "$buildDate" ] ; then
 			[ -z "$MDSC_DETAIL" ] || echo "| $MDSC_CMD: using cached ($MDSC_OPTION)" >&2
-			cat "$cacheFile" | eval "$sedEx" 
+			eval "$sedEx" < "$cacheFile"
 			return 0
 		fi
 

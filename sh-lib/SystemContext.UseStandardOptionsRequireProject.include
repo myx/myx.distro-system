@@ -40,7 +40,7 @@ while [ $# -gt 0 ] ; do
 		;;
 		'.'|--project-from-pwd)
 			projectName="$( Distro ListDistroProjects --project '.' )" ; [ -n "$projectName" ] || {
-				echo "$MDSC_CMD: ⛔ ERROR: --project-from-pwd: can't map working directory to project: $(pwd)" >&2
+				echo "$MDSC_CMD: ⛔ ERROR: --project-from-pwd: can't map working directory to project: $PWD" >&2
 				set +e ; return 1
 			}
 			shift
@@ -61,9 +61,9 @@ while [ $# -gt 0 ] ; do
 				set +e ; return 1
 			}
 			
-			if [ "$candidates" != "$( echo "$candidates" | sed -n 1p )" ] ; then
+			if [ "$candidates" != "${candidates%%$'\n'*}" ] ; then
 				echo "$MDSC_CMD: 🙋 STOP: More than one match (looking for: '$projectName')" >&2
-				printf "Projects: \n%s\n" "$( echo "$candidates" | sed -e 's|^|   |g' )" >&2
+				printf "Projects: \n%s\n" "$( sed -e 's|^|   |g' <<< "$candidates" )" >&2
 				set +e ; return 2
 			fi
 

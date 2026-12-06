@@ -210,7 +210,7 @@ ListDistroProjects(){
 				'.')
 					matchedProjects=$(
 						DistroSystemContext --index-projects \
-						awk -v PWD="$(pwd)" -v BASE="$MDSC_SOURCE" '
+						awk -v PWD="$PWD" -v BASE="$MDSC_SOURCE" '
 						BEGIN {
 							rel = PWD
 							if (BASE != "" && index(rel, BASE) == 1) rel = substr(rel, length(BASE) + 1)
@@ -242,7 +242,7 @@ ListDistroProjects(){
 				
 				if [ "$matchedProjects" != "${matchedProjects%%$'\n'*}" ] ; then
 					echo "ListDistroProjects: ✋ STOP: More than one match (exactly one requested, --one-project $projectFilter): $@" >&2
-					echo "$matchedProjects" | sed -e "s|^|        👉 |g" >&2
+					sed -e "s|^|        👉 |g" <<< "$matchedProjects" >&2
 					set +e ; return 2
 				fi
 

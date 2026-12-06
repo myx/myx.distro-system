@@ -59,8 +59,7 @@ if [ "$MDSC_NO_INDEX" != "--no-index" ] && [ -d "$MDSC_CACHED" ] ; then
 
 	if [ -f "$indexFile" ] && [ ! "$indexFile" -ot "$buildDate" ] ; then
 		echo "| IndexNoCacheDistroProjects: using index" >&2
-		grep -e "^PRJS=" "$indexFile" \
-		| sed "s:^.*=::" \
+		awk '/^PRJS=/ { sub(/^.*=/, "") ; print ; }' "$indexFile" \
 		| tr ' ' '\n'
 		return 0
 	fi

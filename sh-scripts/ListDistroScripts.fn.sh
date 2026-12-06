@@ -8,7 +8,6 @@ if [ -z "$MMDAPP" ] ; then
 fi
 
 ListDistroScripts(){
-set -x
 	case "$1" in
 		--completion)
 			shift
@@ -40,7 +39,7 @@ set -x
 				echo "⛔ ERROR: ListDistroScripts: invalid type: $MDTYPE" >&2
 				set +e ; return 1
 			fi
-			[ system="$MDTYPE" ] || MDPATH="$MDPATH $MDLT_ORIGIN/myx/myx.distro-system/sh-scripts"
+			[ system = "$MDTYPE" ] || MDPATH="$MDPATH $MDLT_ORIGIN/myx/myx.distro-system/sh-scripts"
 			local FILTER="$MDPATH/"
 		;;
 		*)

@@ -44,13 +44,12 @@ DistroImageSync(){
 						fi
 
 						local targetSpec sourceUrl sourceBranch
-						cat "$listFile" \
-						| while read -r targetSpec sourceUrl sourceBranch ; do
+						while read -r targetSpec sourceUrl sourceBranch ; do
 							if [ "${targetSpec:0:1}" = "#" ] || [ -z "$targetSpec" ] || [ -z "$sourceUrl" ] ; then
 								continue
 							fi
 							echo "$buildStage" "$projectName" "repo" "${targetSpec%%/}" "$sourceBranch:$sourceUrl" "$extra"
-						done
+						done < "$listFile"
 					;;
 					*)
 						# echo "$MDSC_CMD: unknown sync operation: $syncOperation" >&2
@@ -171,7 +170,7 @@ DistroImageSync(){
 				useJobList="$( \
 					DistroImageSync --intern-print-all-tasks \
 					| DistroImageSync --intern-print-unroll-tasks-from-stdin \
-					| awk -v filter="$( echo $MDSC_SELECT_PROJECTS )" '
+					| awk -v filter="${MDSC_SELECT_PROJECTS//$'\n'/ }" '
 						BEGIN {
 							split(filter, keep, " ")
 						}
@@ -347,7 +346,7 @@ DistroImageSync(){
 
 				## No matching task is nothing to do, never a failure: an empty list must not read as one.
 				local syncTasks=""
-				syncTasks="$( echo "$useJobList" | grep -e "^${selectVariant}" || : )"
+				syncTasks="$( grep -e "^${selectVariant}" <<< "$useJobList" || : )"
 				[ -n "$syncTasks" ] || return 0
 
 				echo "$syncTasks" \

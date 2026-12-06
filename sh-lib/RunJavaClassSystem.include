@@ -22,15 +22,13 @@ RunJavaClassSystem(){
 	[ -z "$MDSC_DETAIL" ] || {
 		echo ">> RunJavaClassSystem: Running $CLS_NAME @ $SRC_NAME, class path: $CLS_PATH" >&2
 	}
-	set -x
+	[ full != "$MDSC_DETAIL" ] || set -x
 	javac \
 		-d "$DST_PATH" \
 		-cp "$CLS_PATH" \
 		-sourcepath "$SRC_PATH" \
 		-g \
-		-parameters "$SRC_PATH/$( 
-			echo "$CLS_NAME" | sed 's/\./\//g' 
-		).java" >&2
+		-parameters "$SRC_PATH/${CLS_NAME//.//}.java" >&2
 
 	java -cp "$CLS_PATH" "$CLS_NAME" "$@"
 }
