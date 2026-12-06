@@ -2,7 +2,7 @@
 
 if [ -z "$MMDAPP" ] ; then
 	set -e
-	export MMDAPP="$( cd $(dirname "$0")/../../../.. ; pwd )"
+	export MMDAPP="$( cd "$( dirname "$0" )/../../../.." && pwd )"
 	echo "$0: Working in: $MMDAPP" >&2
 	[ -d "$MMDAPP/.local" ] || ( echo "⛔ ERROR: expecting '.local' directory." >&2 && exit 1 )
 fi
@@ -155,7 +155,7 @@ ListDistroProjects(){
 				)"
 				continue
 			;;
-			--remove-projects|--remove-provides|--remove-merged-provides|--remove-provides|--remove-keywords|--remove-merged-keywords|--remove-one-project)
+			--remove-projects|--remove-provides|--remove-merged-provides|--remove-keywords|--remove-merged-keywords|--remove-one-project)
 				## Subtracts from selection
 				local selectVariant="$1" ; shift
 				if [ -z "$1" ] ; then
@@ -240,8 +240,7 @@ ListDistroProjects(){
 					set +e ; return 1
 				fi
 				
-				if case "$matchedProjects" in *$'\n'*) true;; *) false;; esac; then
-				#if [ "$matchedProjects" != "$( echo "$matchedProjects" | head -n 1 )" ] ; then
+				if [ "$matchedProjects" != "${matchedProjects%%$'\n'*}" ] ; then
 					echo "ListDistroProjects: ✋ STOP: More than one match (exactly one requested, --one-project $projectFilter): $@" >&2
 					echo "$matchedProjects" | sed -e "s|^|        👉 |g" >&2
 					set +e ; return 2

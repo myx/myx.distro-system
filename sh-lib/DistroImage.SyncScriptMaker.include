@@ -336,7 +336,7 @@ if [ -z "$SYNC_NO_SSH_MX" ] && [ "$(printf '%s\n' "$SSH_REPO_LIST" | wc -l)" -gt
 		)
 
 		# one master per 4 repos, capped at 8
-		local SERVER_REPOS=$(printf '%s\n' "$SERVER_REPO_LIST" | echo $(wc -l))
+		local SERVER_REPOS=$(printf '%s\n' "$SERVER_REPO_LIST" | awk 'END{print NR}')
 		local MASTER_COUNT=$(( ( $SERVER_REPOS + 6) / 7 )) ; [ "$MASTER_COUNT" -gt 8 ] && MASTER_COUNT=8
 
 		if [ "$MASTER_COUNT" = 1 ] || [ -n "$SYNC_ONE_SSH_MX" ] || [ "$parallelLimit" = 1 ] ; then
@@ -369,7 +369,7 @@ if [ -z "$SYNC_NO_SSH_MX" ] && [ "$(printf '%s\n' "$SSH_REPO_LIST" | wc -l)" -gt
 		echo 'ssh -MNf $SSH_COMMON_OPTS -o ControlMaster=yes -o ControlPath="$tmpdir/%r,%h,%p" -o ControlPersist=3m -p' "${SSH_PORT:-22}" git@"$SSH_HOST" ' || : &'
 		for i in $(seq 1 $((MASTER_COUNT-1))); do
 			# first master uses default, extras use "p1","p2",…
-			local label=$([ "$i" -eq 0 ] && echo '%r,%h,%p' || echo "%r,%h,%p,$i")
+			local label="%r,%h,%p,$i"
 			echo "ssh -MNf \$SSH_COMMON_OPTS -o ControlMaster=yes -o ControlPath=\"\$tmpdir/$label\" -o ControlPersist=3m -p ${SSH_PORT:-22} git@$SSH_HOST || : &"
 		done
 		echo wait
