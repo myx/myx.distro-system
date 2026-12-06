@@ -80,13 +80,12 @@ DistroImageSync(){
 							targetSpec="$projectName"
 						fi
 						local sourceBranch sourceUrl
-						echo "*$sourceSpec" | sed 's/:/ /' | if read -r sourceBranch sourceUrl ; then
-							if [ -z "$sourceUrl" ] ; then
-								echo "🙋 WARNING: $MDSC_CMD: no repo url spec in $projectName $buildStage:repo directive (ignoring)!" >&2
-								continue
-							fi
-							echo "${targetSpec%%/}" "$sourceUrl" "${sourceBranch:1}"
+						sourceBranch="${sourceSpec%%:*}" ; sourceUrl="${sourceSpec#*:}"
+						if [ -z "$sourceUrl" ] ; then
+							echo "🙋 WARNING: $MDSC_CMD: no repo url spec in $projectName $buildStage:repo directive (ignoring)!" >&2
+							continue
 						fi
+						echo "${targetSpec%%/}" "$sourceUrl" "$sourceBranch"
 					;;
 					*)
 						# echo "$MDSC_CMD: unknown sync operation: $syncOperation" >&2
