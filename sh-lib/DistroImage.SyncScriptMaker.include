@@ -390,7 +390,7 @@ if [ -z "$SYNC_NO_SSH_MX" ] && [ "$(printf '%s\n' "$SSH_REPO_LIST" | wc -l)" -gt
 
 		echo ") & syncJobs=\"\$syncJobs \$!\""
 
-		REPO_LIST="$( printf '%s\n' "$REPO_LIST" | LC_ALL=C awk 'NR == FNR { exclude[$0] = 1 ; next ; } !exclude[$0]' <( printf '%s\n' "$SERVER_REPO_LIST" ) - || : )"
+		REPO_LIST="$( printf '%s\n' "$REPO_LIST" | awk 'NR == FNR { exclude[$0] = 1 ; next ; } !exclude[$0]' <( printf '%s\n' "$SERVER_REPO_LIST" ) - || : )"
 
 	done <<< "$( printf '%s\n' "$MX_SSH_REPO_LIST" | cut -d' ' -f1,2 | sort -u )"
 
