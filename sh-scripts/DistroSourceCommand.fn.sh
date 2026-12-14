@@ -78,7 +78,6 @@ DistroSourceCommand(){
 			"myx/myx.distro-system" \
 			ru.myx.distro.DistroSourceCommand \
 			-cp "$CLS_PATH" \
-			/Users/myx/Workspaces/ws-myx-devops/.local/lib/
 			--output-root "$MDSC_OUTPUT" \
 			--source-root "$MDSC_SOURCE" \
 			--cached-root "$MDSC_CACHED" \
