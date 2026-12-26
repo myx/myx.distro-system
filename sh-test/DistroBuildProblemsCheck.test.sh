@@ -25,7 +25,7 @@ Distro(){
 		*) echo "⛔ ERROR: rig has no $1" >&2 ; return 1 ;;
 	esac
 }
-Prefix(){ shift ; "$@" ; return 0 ; }
+. "$( myx.common which lib/prefix )" || exit 1
 Parallel(){ return 1 ; }
 Async(){ return 1 ; }
 
@@ -91,13 +91,19 @@ wait
 rigAssert "parallel writes and clears keep every entry" "$( grep -c parallel "$rigRegistry" )" "40"
 ( DistroBuildProblems --clear image checkA ) > /dev/null 2>&1
 
-rigOutput="$( BuildDistroFromSource --only 2>&1 )" ; rigStatus=$?
+rigOutput="$( BuildDistroFromSource --continue --only 2>&1 )" ; rigStatus=$?
 rigAssert "the failed builder is registered by project and file" \
 	"$( rigRows )" "rig/alpha builders/image-prepare/1000-broken.sh builder failed with status 3 BuildDistroFromSource;"
-rigAssert "the builder after the failed one still runs" "$( grep -c '^beta ran$' <<< "$rigOutput" )" "1"
+rigAssert "the builder after the failed one still runs" "$( grep -c 'beta ran$' <<< "$rigOutput" )" "1"
 rigAssert "the problem is listed after All Builders passed" \
 	"$( awk '/All Builders passed/ { passed = 1 } passed && /^Problem [0-9]+: rig\/alpha / { found++ } END { print found + 0 }' <<< "$rigOutput" )" "1"
 rigAssert "the build still succeeds" "$rigStatus" "0"
+
+printf 'false\ntrue\n' > "$rigRoot/source/rig/alpha/builders/image-prepare/1000-broken.sh"
+rigOutput="$( BuildDistroFromSource --only 2>&1 )" ; rigStatus=$?
+rigAssert "a builder failing before its last command is registered, and stops the build" \
+	"$(( rigStatus != 0 )) $( grep -c 'beta ran' <<< "$rigOutput" ) $( rigRows )" "1 0 rig/alpha builders/image-prepare/1000-broken.sh builder failed with status 1 BuildDistroFromSource;"
+rigAssert "and lists it before stopping" "$( grep -c 'Problem [0-9]*: rig/alpha builders/image-prepare/' <<< "$rigOutput" )" "1"
 
 printf 'return 0\n' > "$rigRoot/source/rig/alpha/builders/image-prepare/1000-broken.sh"
 rigOutput="$( BuildDistroFromSource --only 2>&1 )"
@@ -109,12 +115,15 @@ mkdir -p "$rigRoot/.local/source-cache" "$rigRoot/source/rig/alpha/builders/sour
 printf 'return 4\n' > "$rigRoot/source/rig/alpha/builders/source-prepare/1000-broken.sh"
 printf 'return 5\n' > "$rigRoot/source/rig/alpha/builders/source-process/2000-broken.sh"
 
-rigOutput="$( BuildCachedFromSource 2>&1 )"
+rigOutput="$( BuildCachedFromSource 2>&1 )" ; rigStatus=$?
+rigAssert "a source step stops at a failed builder without --continue" "$(( rigStatus != 0 )) $( grep -c 'All Builders passed' <<< "$rigOutput" )" "1 0"
+rigAssert "and lists it too" "$( grep -c 'Problem [0-9]*: rig/alpha builders/source-prepare/' <<< "$rigOutput" )" "1"
+rigOutput="$( BuildCachedFromSource --continue 2>&1 )"
 rigAssert "the source-prepare step registers in the source cache" \
 	"$( cut -f2- "$rigRoot/.local/source-cache/cached-problems.index.txt" 2>/dev/null | tr '\t\n' ' ;' )" \
 	"rig/alpha builders/source-prepare/1000-broken.sh builder failed with status 4 BuildCachedFromSource;"
 rigAssert "and lists it after All Builders passed" "$( grep -c '^Problem [0-9]*: rig/alpha ' <<< "$rigOutput" )" "1"
-rigOutput="$( BuildOutputFromCached 2>&1 )"
+rigOutput="$( BuildOutputFromCached --continue 2>&1 )"
 rigAssert "the source-process step registers in the output cache" \
 	"$( cut -f2- "$rigRoot/.local/output-cache/output-problems.index.txt" 2>/dev/null | tr '\t\n' ' ;' )" \
 	"rig/alpha builders/source-process/2000-broken.sh builder failed with status 5 BuildOutputFromCached;"
