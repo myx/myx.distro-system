@@ -22,7 +22,7 @@ DistroImageSync(){
 			| while read -r projectName buildStage syncOperation targetSpec sourceSpec extra ; do
 				echo "$buildStage" "$projectName" "$syncOperation" "$targetSpec" "$sourceSpec" "$extra"
 			done
-			return 0
+			return
 		;;
 		--intern-print-unroll-tasks-from-stdin)
 			[ -z "$MDSC_DETAIL" ] || echo "> $MDSC_CMD $MDSC_NO_CACHE $MDSC_NO_INDEX $@" >&2
@@ -149,9 +149,10 @@ DistroImageSync(){
 			--all-tasks)
 				shift
 				useJobList="$( \
+					set -o pipefail
 					DistroImageSync --intern-print-all-tasks \
 					| DistroImageSync --intern-print-unroll-tasks-from-stdin
-				)"
+				)" || { set +e ; return 1 ; }
 				break
 			;;
 			--explicit-noop)
@@ -168,6 +169,7 @@ DistroImageSync(){
 				[ -z "$MDSC_DETAIL" ] || echo "> $MDSC_CMD selected projects: $( echo $MDSC_SELECT_PROJECTS )" >&2
 
 				useJobList="$( \
+					set -o pipefail
 					DistroImageSync --intern-print-all-tasks \
 					| DistroImageSync --intern-print-unroll-tasks-from-stdin \
 					| awk -v filter="${MDSC_SELECT_PROJECTS//$'\n'/ }" '
@@ -183,7 +185,7 @@ DistroImageSync(){
 							}
 						}
 					' \
-				)"
+				)" || { set +e ; return 1 ; }
 
 				break
 			;;
@@ -194,11 +196,12 @@ DistroImageSync(){
 					set +e ; return 1
 				fi
 
+				( set -o pipefail
 				DistroImageSync --intern-print-all-tasks \
 				| DistroImageSync --intern-print-unroll-tasks-from-stdin \
-				| sort -k4
+				| sort -k4 )
 
-				return 0
+				return
 			;;
 			--list-orphaned-projects)
 				shift
@@ -210,12 +213,13 @@ DistroImageSync(){
 				local knownProjects
 
 				knownProjects="$( \
+					set -o pipefail
 					DistroImageSync --intern-print-all-tasks \
 					| DistroImageSync --intern-print-unroll-tasks-from-stdin \
 					| DistroImageSync --intern-print-repo-list-from-stdin \
 					| awk '{ print $1 ; }' \
 					| sort -u \
-				)"
+				)" || { set +e ; return 1 ; }
 
 				awk '
 					NR==FNR { if ($0 != "") covered[$0]=1; next ; }
@@ -241,6 +245,7 @@ DistroImageSync(){
 
 				local orphanPath
 
+				( set -o pipefail
 				DistroImageSync --list-orphaned-projects \
 				| while read -r orphanPath ; do
 					if [ ! -d "$MDSC_SOURCE/$orphanPath/.git" ] ; then
@@ -250,9 +255,9 @@ DistroImageSync(){
 					else
 						printf '# skip (dirty): %q\n' "$MDSC_SOURCE/$orphanPath"
 					fi
-				done
+				done )
 
-				return 0
+				return
 			;;
 			--script-from-stdin-repo-list)
 				shift

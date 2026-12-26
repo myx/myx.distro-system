@@ -53,7 +53,7 @@ ListDistroDeclares(){
 				shift
 
 				DistroSystemContext --index-declares cat
-				return 0
+				return
 			;;
 			--all-declares-merged)
 				if [ -n "$2" ] ; then
@@ -63,7 +63,7 @@ ListDistroDeclares(){
 				shift
 
 				DistroSystemContext --index-declares-merged cat
-				return 0
+				return
 			;;
 			--add-own-declares-column|--filter-own-declares-column|--add-merged-declares-column|--filter-merged-declares-column)
 				if [ -z "$2" ] ; then
@@ -174,7 +174,7 @@ ListDistroDeclares(){
 					}
 				}
 				'
-				return 0
+				return
 			;;
 			--filter-and-cut)
 				if [ -z "$2" ] ; then
@@ -191,7 +191,7 @@ ListDistroDeclares(){
 					}
 				}
 				'
-				return 0
+				return
 			;;
 			--all-unroll-filter-and-cut)
 				if [ -z "$2" ] ; then
@@ -200,7 +200,7 @@ ListDistroDeclares(){
 				fi
 				local filter="$2"; shift 2
 				DistroSystemContext --unroll-filter-index-declares "${filter%':'}:" "$@"
-				return 0
+				return
 			;;
 			--unroll-filter-and-cut)
 				if [ -z "$2" ] ; then
@@ -209,7 +209,7 @@ ListDistroDeclares(){
 				fi
 				local filter="$2"; shift 2
 				DistroSystemContext --intersect-unroll-filter-index-declares MDSC_SELECT_PROJECTS "${filter%':'}:" "$@"
-				return 0
+				return
 			;;
 			--unroll-filter-and-cut-merged)
 				if [ -z "$2" ] ; then
@@ -218,7 +218,7 @@ ListDistroDeclares(){
 				fi
 				local filter="$2"; shift 2
 				DistroSystemContext --intersect-unroll-filter-index-declares-merged MDSC_SELECT_PROJECTS "${filter%':'}:" "$@"
-				return 0
+				return
 			;;
 			--merge-sequence)
 				if [ -n "$2" ] ; then
@@ -234,7 +234,7 @@ ListDistroDeclares(){
 				DistroSystemContext --intersect-index-declares-merged MDSC_SELECT_PROJECTS awk '
 					!x[$3]++ { print $0; }
 				'
-				return 0
+				return
 			;;
 			*)
 				echo "$MDSC_CMD: ⛔ ERROR: invalid option: $1" >&2
@@ -253,7 +253,7 @@ ListDistroDeclares(){
 	fi
 
 	DistroSystemContext --intersect-index-declares MDSC_SELECT_PROJECTS cat
-	return 0
+	return
 }
 
 case "$0" in
