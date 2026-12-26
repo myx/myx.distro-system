@@ -27,7 +27,7 @@ ListDistroSequence(){
 				fi
 
 				DistroSystemContext --index-sequence-joined cat
-				return 0
+				return
 			;;
 			--all-projects)
 				shift
@@ -37,7 +37,7 @@ ListDistroSequence(){
 				fi
 
 				DistroSystemContext --index-sequence cat
-				return 0
+				return
 			;;
 			--select-from-env)
 				if [ -z "${MDSC_SELECT_PROJECTS:0:1}" ] ; then
@@ -63,7 +63,7 @@ ListDistroSequence(){
 	fi
 
 	DistroSystemContext --intersect-index-sequence MDSC_SELECT_PROJECTS cat
-	return 0
+	return
 }
 
 case "$0" in

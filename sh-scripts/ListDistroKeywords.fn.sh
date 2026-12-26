@@ -53,7 +53,7 @@ ListDistroKeywords(){
 				shift
 
 				DistroSystemContext --index-keywords cat
-				return 0
+				return
 			;;
 			--all-keywords-merged)
 				if [ -n "$2" ] ; then
@@ -63,7 +63,7 @@ ListDistroKeywords(){
 				shift
 
 				DistroSystemContext --index-keywords-merged cat
-				return 0
+				return
 			;;
 			--add-own-keywords-column|--filter-own-keywords-column|--add-merged-keywords-column|--filter-merged-keywords-column)
 				if [ -z "$2" ] ; then
@@ -174,7 +174,7 @@ ListDistroKeywords(){
 					}
 				}
 				'
-				return 0
+				return
 			;;
 			--filter-and-cut)
 				if [ -z "$2" ] ; then
@@ -191,7 +191,7 @@ ListDistroKeywords(){
 					}
 				}
 				'
-				return 0
+				return
 			;;
 			--merge-sequence)
 				if [ -n "$2" ] ; then
@@ -207,7 +207,7 @@ ListDistroKeywords(){
 				DistroSystemContext --intersect-index-keywords-merged MDSC_SELECT_PROJECTS awk '
 					!x[$3]++ { print $0; }
 				'
-				return 0
+				return
 			;;
 			*)
 				echo "$MDSC_CMD: ⛔ ERROR: invalid option: $1" >&2
@@ -226,7 +226,7 @@ ListDistroKeywords(){
 	fi
 
 	DistroSystemContext --intersect-index-keywords MDSC_SELECT_PROJECTS cat
-	return 0
+	return
 }
 
 case "$0" in

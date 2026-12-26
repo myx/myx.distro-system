@@ -267,7 +267,7 @@ ListDistroProjects(){
 				DistroSystemContext --index-projects \
 				awk -v f="$projectFilter" 'index($0,f) && $0 && !seen[$0]++ { print; }'
 
-				return 0
+				return
 			;;
 			--provides)
 				##
@@ -288,12 +288,12 @@ ListDistroProjects(){
 					*:)
 						DistroSystemContext --index-provides \
 						awk -v f="$providesFilter" 'index($2,f)==1 && $1 && !seen[$1]++ { print $1 ; }'
-						return 0
+						return
 					;;
 					*)
 						DistroSystemContext --index-provides \
 						awk -v f="$providesFilter" '$2 == f && $1 && !seen[$1]++ { print $1 ; }'
-						return 0
+						return
 					;;
 				esac
 			;;
@@ -319,12 +319,12 @@ ListDistroProjects(){
 					*:)
 						DistroSystemContext --index-provides-merged \
 						awk -v f="$providesFilter" 'index($3,f)==1 && $1 && !seen[$1]++ { print $1 ; }'
-						return 0
+						return
 					;;
 					*)
 						DistroSystemContext --index-provides-merged \
 						awk -v f="$providesFilter" '$3 == f && $1 && !seen[$1]++ { print $1 ; }'
-						return 0
+						return
 					;;
 				esac
 			;;
@@ -347,12 +347,12 @@ ListDistroProjects(){
 					*:)
 						DistroSystemContext --index-declares \
 						awk -v f="$declaresFilter" 'index($2,f)==1 && $1 && !seen[$1]++ { print $1 ; }'
-						return 0
+						return
 					;;
 					*)
 						DistroSystemContext --index-declares \
 						awk -v f="$declaresFilter" '$2 == f && $1 && !seen[$1]++ { print $1 ; }'
-						return 0
+						return
 					;;
 				esac
 			;;
@@ -375,12 +375,12 @@ ListDistroProjects(){
 					*:)
 						DistroSystemContext --index-keywords \
 						awk -v f="$keywordsFilter" 'index($2,f)==1 && $1 && !seen[$1]++ { print $1 ; }'
-						return 0
+						return
 					;;
 					*)
 						DistroSystemContext --index-keywords \
 						awk -v f="$keywordsFilter" '$2 == f && $1 && !seen[$1]++ { print $1 ; }'
-						return 0
+						return
 					;;
 				esac
 			;;
@@ -403,12 +403,12 @@ ListDistroProjects(){
 					*:)
 						DistroSystemContext --index-keywords-merged \
 						awk -v f="$keywordsFilter" 'index($3,f)==1 && $1 && !seen[$1]++ { print $1 ; }'
-						return 0
+						return
 					;;
 					*)
 						DistroSystemContext --index-keywords-merged \
 						awk -v f="$keywordsFilter" '$3 == f && $1 && !seen[$1]++ { print $1 ; }'
-						return 0
+						return
 					;;
 				esac
 			;;
@@ -434,7 +434,7 @@ ListDistroProjects(){
 					}
 					($1 in keys) && !seen[$2]++ { print $2 ; }
 				'
-				return 0
+				return
 			;;
 			--affected|--affected-projects)
 				shift
@@ -445,7 +445,7 @@ ListDistroProjects(){
 					}
 					($2 in keys) && !seen[$1]++ { print $1 ; }
 				'
-				return 0
+				return
 			;;
 
 			--select-execute-default)

@@ -53,7 +53,7 @@ ListDistroProvides(){
 				shift
 
 				DistroSystemContext --index-provides cat
-				return 0
+				return
 			;;
 			--all-provides-merged)
 				if [ -n "$2" ] ; then
@@ -63,7 +63,7 @@ ListDistroProvides(){
 				shift
 
 				DistroSystemContext --index-provides-merged cat
-				return 0
+				return
 			;;
 			--add-own-provides-column|--filter-own-provides-column|--add-merged-provides-column|--filter-merged-provides-column)
 				if [ -z "$2" ] ; then
@@ -174,7 +174,7 @@ ListDistroProvides(){
 					}
 				}
 				'
-				return 0
+				return
 			;;
 			--filter-and-cut)
 				if [ -z "$2" ] ; then
@@ -191,7 +191,7 @@ ListDistroProvides(){
 					}
 				}
 				'
-				return 0
+				return
 			;;
 			--all-unroll-filter-and-cut)
 				if [ -z "$2" ] ; then
@@ -200,7 +200,7 @@ ListDistroProvides(){
 				fi
 				local filter="$2"; shift 2
 				DistroSystemContext --unroll-filter-index-provides "${filter}" "$@"
-				return 0
+				return
 			;;
 			--unroll-filter-and-cut)
 				if [ -z "$2" ] ; then
@@ -209,7 +209,7 @@ ListDistroProvides(){
 				fi
 				local filter="$2"; shift 2
 				DistroSystemContext --intersect-unroll-filter-index-provides MDSC_SELECT_PROJECTS "${filter%':'}:" "$@"
-				return 0
+				return
 			;;
 			--unroll-filter-and-cut-merged)
 				if [ -z "$2" ] ; then
@@ -218,7 +218,7 @@ ListDistroProvides(){
 				fi
 				local filter="$2"; shift 2
 				DistroSystemContext --intersect-unroll-filter-index-provides-merged MDSC_SELECT_PROJECTS "${filter%':'}:" "$@"
-				return 0
+				return
 			;;
 			--merge-sequence)
 				if [ -n "$2" ] ; then
@@ -234,7 +234,7 @@ ListDistroProvides(){
 				DistroSystemContext --intersect-index-provides-merged MDSC_SELECT_PROJECTS awk '
 					!x[$3]++ { print $0; }
 				'
-				return 0
+				return
 			;;
 			*)
 				echo "$MDSC_CMD: ⛔ ERROR: invalid option: $1" >&2
@@ -253,7 +253,7 @@ ListDistroProvides(){
 	fi
 
 	DistroSystemContext --intersect-index-provides MDSC_SELECT_PROJECTS cat
-	return 0
+	return
 }
 
 case "$0" in
