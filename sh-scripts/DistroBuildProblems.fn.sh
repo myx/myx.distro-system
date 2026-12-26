@@ -24,20 +24,31 @@ DistroBuildProblems(){
 			local problemId
 			problemId="$( printf '%s' "$problemRow" | cksum )"
 			problemRow="${problemId%% *}"$'\t'"$problemRow"
+			local problemsTries=0
+			until mkdir "$problemsFile.lock" 2>/dev/null ; do
+				[ $(( problemsTries += 1 )) -le 100 ] || { echo "$MDSC_CMD: lock held too long, writing past it: $problemsFile.lock" >&2 ; break ; }
+				sleep 0.1
+			done
 			grep -qxF -- "$problemRow" "$problemsFile" 2>/dev/null || printf '%s\n' "$problemRow" >> "$problemsFile"
+			rmdir "$problemsFile.lock" 2>/dev/null || :
 			return 0
 		;;
 		--clear)
-			[ $# -eq 3 ] || [ $# -eq 5 ] || { echo "$MDSC_CMD: ⛔ ERROR: --clear expects <stage> <check> [<project> <file>]" >&2 ; set +e ; return 1 ; }
+			[ $# -ge 3 ] && [ $# -le 5 ] || { echo "$MDSC_CMD: ⛔ ERROR: --clear expects <stage> <check> [<project> [<file>]]" >&2 ; set +e ; return 1 ; }
 			[ -f "$problemsFile" ] || return 0
-			local problemsKept
-			problemsKept="$( rowCheck="$3" rowProject="$4" rowFile="$5" awk -F '\t' '$5 != ENVIRON["rowCheck"] || ( ENVIRON["rowProject"] != "" && ( $2 != ENVIRON["rowProject"] || $3 != ENVIRON["rowFile"] ) )' "$problemsFile" )" || { echo "$MDSC_CMD: ⛔ ERROR: cannot read $problemsFile" >&2 ; set +e ; return 1 ; }
+			local problemsKept problemsTries=0
+			until mkdir "$problemsFile.lock" 2>/dev/null ; do
+				[ $(( problemsTries += 1 )) -le 100 ] || { echo "$MDSC_CMD: lock held too long, writing past it: $problemsFile.lock" >&2 ; break ; }
+				sleep 0.1
+			done
+			problemsKept="$( rowArgs="$#" rowCheck="$3" rowProject="$4" rowFile="$5" awk -F '\t' 'BEGIN { split(ENVIRON["rowProject"], rowList, "\n") ; for (rowNumber in rowList) rowNamed[rowList[rowNumber]] ; } $5 != ENVIRON["rowCheck"] || ( ENVIRON["rowArgs"] + 0 > 3 && ( !($2 in rowNamed) || ( ENVIRON["rowFile"] != "" && $3 != ENVIRON["rowFile"] ) ) )' "$problemsFile" )" || { rmdir "$problemsFile.lock" 2>/dev/null || : ; echo "$MDSC_CMD: ⛔ ERROR: cannot read $problemsFile" >&2 ; set +e ; return 1 ; }
 			if [ -n "$problemsKept" ] ; then
 				printf '%s\n' "$problemsKept" > "$problemsFile.new"
 				mv -f -- "$problemsFile.new" "$problemsFile"
 			else
 				rm -f -- "$problemsFile"
 			fi
+			rmdir "$problemsFile.lock" 2>/dev/null || :
 			return 0
 		;;
 		--print)
@@ -55,7 +66,7 @@ case "$0" in
 	*/sh-scripts/DistroBuildProblems.fn.sh) 
 		if [ -z "$1" ] || [ "$1" = "--help" ] ; then
 			echo "📘 syntax: DistroBuildProblems.fn.sh --add <stage> <check> <project> <file> <title>" >&2
-			echo "📘 syntax: DistroBuildProblems.fn.sh --clear <stage> <check> [<project> <file>]" >&2
+			echo "📘 syntax: DistroBuildProblems.fn.sh --clear <stage> <check> [<projects> [<file>]]" >&2
 			echo "📘 syntax: DistroBuildProblems.fn.sh --print <stage>" >&2
 			echo "📘 syntax: DistroBuildProblems.fn.sh --help" >&2
 			exit 1

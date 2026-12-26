@@ -20,6 +20,8 @@ Distro(){
 		AllBuilders) printf '%s\n' "$rigRoot"/source/rig/*/builders/"$3"/*.sh ;;
 		DistroImagePrepare|DistroSourcePrepare|DistroSourceProcess) ;;
 		DistroBuildProblems) "$@" ;;
+		ListDistroProjects) echo rig/one ;;
+		ListDistroProvides) ;;
 		*) echo "⛔ ERROR: rig has no $1" >&2 ; return 1 ;;
 	esac
 }
@@ -53,6 +55,41 @@ rigAssert "a clear removes only that check's entries for that project and file" 
 ( DistroBuildProblems --clear image checkB rig/one builders/x.sh ) > /dev/null 2>&1
 ( DistroBuildProblems --clear image checkA rig/two builders/x.sh ) > /dev/null 2>&1
 rigAssert "a cleared registry prints nothing" "$( DistroBuildProblems --print image 2>&1 )" ""
+
+for rigCheck in 3895-sync-export 3896-sync-built-exports ; do
+	( DistroBuildProblems --add image "$rigCheck" rig/one gone/file "gone" ) > /dev/null 2>&1
+	( DistroBuildProblems --add image "$rigCheck" rig/two held/file "held" ) > /dev/null 2>&1
+	( . "$rigSource/myx/myx.distro-source/builders/image-prepare/$rigCheck.sh" ) > /dev/null 2>&1
+	rigAssert "$rigCheck drops a removed declaration of a changed project, keeps an unchanged one" "$( rigRows )" "rig/two held/file held $rigCheck;"
+	( DistroBuildProblems --clear image "$rigCheck" rig/two held/file ) > /dev/null 2>&1
+done
+
+( DistroBuildProblems --add image checkA rig/one x "one" ) > /dev/null 2>&1
+( DistroBuildProblems --add image checkA rig/two x "two" ) > /dev/null 2>&1
+( DistroBuildProblems --add image checkA rig/six x "six" ) > /dev/null 2>&1
+( DistroBuildProblems --clear image checkA "" ) > /dev/null 2>&1
+rigAssert "a clear of an empty project list removes nothing" "$( grep -c . "$rigRegistry" 2>/dev/null )" "3"
+( DistroBuildProblems --clear image checkA $'rig/one\nrig/two' ) > /dev/null 2>&1
+rigAssert "a clear of a project list removes those projects only" "$( rigRows )" "rig/six x six checkA;"
+( DistroBuildProblems --clear image checkA ) > /dev/null 2>&1
+
+mkdir "$rigRegistry.lock"
+( DistroBuildProblems --add image checkA rig/one x "waits" ) > /dev/null 2>&1 &
+sleep 1
+rigAssert "a write waits while another one holds the registry" "$( rigRows )" ""
+rmdir "$rigRegistry.lock"
+wait
+rigAssert "and lands once it is free" "$( rigRows )" "rig/one x waits checkA;"
+mkdir "$rigRegistry.lock"
+( DistroBuildProblems --clear image checkA ) > /dev/null 2>&1
+rigAssert "a lock left behind delays a write and does not stop it" "$( rigRows )$( [ ! -d "$rigRegistry.lock" ] || echo held )" ""
+for rigNumber in {10..49} ; do
+	( DistroBuildProblems --add image checkA rig/one x "parallel $rigNumber" ) > /dev/null 2>&1 &
+	( DistroBuildProblems --clear image checkB ) > /dev/null 2>&1 &
+done
+wait
+rigAssert "parallel writes and clears keep every entry" "$( grep -c parallel "$rigRegistry" )" "40"
+( DistroBuildProblems --clear image checkA ) > /dev/null 2>&1
 
 rigOutput="$( BuildDistroFromSource --only 2>&1 )" ; rigStatus=$?
 rigAssert "the failed builder is registered by project and file" \
