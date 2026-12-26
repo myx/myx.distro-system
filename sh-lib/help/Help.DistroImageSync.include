@@ -59,7 +59,7 @@ echo "    --script-source-{prepare-pull|process-push} [--parallel [N]] [--sequen
 echo "    --script-image-{prepare-pull|process-push} [--parallel [N]] [--sequence] [--portable] [--xargs]" >&2
 echo "                Displays syncronisation script source to be executed." >&2
 echo >&2
-echo "    --{script|execute}-from-stdin-repositories-list" >&2
+echo "    --{script|execute}-from-stdin-repo-list" >&2
 echo "                Takes text columns with '<targetSpec> <sourceSpec> [<branch>]' where <targetSpec>." >&2
 echo "                is normally a local project full name, <sourceSpec> is git repository URL and <branch>" >&2
 echo "                is optional branch name ('main' and 'master' are tried is ommited)." >&2
