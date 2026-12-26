@@ -20,6 +20,7 @@ Distro(){
 		AllBuilders) printf '%s\n' "$rigRoot"/source/rig/*/builders/"$3"/*.sh ;;
 		DistroImagePrepare|DistroSourcePrepare|DistroSourceProcess) ;;
 		DistroBuildProblems) "$@" ;;
+		Build*) set +e ; "$@" || return $? ;;
 		ListDistroProjects) echo rig/one ;;
 		ListDistroProvides) ;;
 		*) echo "⛔ ERROR: rig has no $1" >&2 ; return 1 ;;
@@ -145,6 +146,16 @@ chmod 200 "$rigRegistry"
 rigStatus=$?
 chmod 600 "$rigRegistry" 2>/dev/null
 rigAssert "a clear that cannot read the registry fails and keeps it" "$(( rigStatus != 0 )) $( grep -c kept "$rigRegistry" 2>/dev/null )" "1 1"
+
+Require(){ type "$1" > /dev/null ; }
+printf 'false\ntrue\n' > "$rigRoot/source/rig/alpha/builders/source-prepare/1000-broken.sh"
+printf 'echo stage two ran >&2\n' > "$rigRoot/source/rig/alpha/builders/source-process/2000-renamed.sh"
+printf 'return 3\n' > "$rigRoot/source/rig/alpha/builders/image-prepare/1000-broken.sh"
+rigOutput="$( BuildDistroFromSource 2>&1 )" ; rigStatus=$?
+rigAssert "the all-stages build stops at a failed source builder" "$(( rigStatus != 0 )) $( grep -c 'stage two ran$' <<< "$rigOutput" )" "1 0"
+rigOutput="$( BuildDistroFromSource --continue 2>&1 )" ; rigStatus=$?
+rigAssert "the all-stages build hands --continue to every stage" \
+	"$rigStatus $( grep -c 'stage two ran$' <<< "$rigOutput" ) $( grep -c 'beta ran$' <<< "$rigOutput" )" "0 1 1"
 
 if [ "$rigFailCount" -eq 0 ] ; then
 	echo "BUILD PROBLEMS CHECK PASSED: $rigPassCount assertion(s)"
