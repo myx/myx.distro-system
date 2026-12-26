@@ -83,6 +83,43 @@ for rigCheck in 3895-sync-export 3896-sync-built-exports ; do
 	( DistroBuildProblems --clear image "$rigCheck" ) > /dev/null 2>&1
 done
 
+rigStatus="$( bash -c '. "$( myx.common which lib/parallel )" ; . "$( myx.common which lib/prefix )" ; rigItem(){ [ bad != "$1" ] ; } ; printf "bad\ngood\n" | Parallel Prefix -1 rigItem > /dev/null 2>&1 ; echo $?' )"
+rigAssert "a failed item of a Parallel Prefix builder fails the run" "$rigStatus" "123"
+
+rigBuilder(){ ## stage folder and builder name; rigListed holds what the listings answer
+	(
+		MDSC_SOURCE="$rigRoot/source" MDSC_CACHED="$rigRoot/.local/none" MDSC_OUTPUT="$rigRoot/.local/built" BUILD_STAMP=
+		unset -f Parallel ; . "$( myx.common which lib/parallel )"
+		Distro(){ case "$1" in ListDistroProvides|ListDistroDeclares) printf '%s\n' "$rigListed" ;; DistroBuildProblems) "$@" ;; *) printf '%s\n' rig/one rig/two rig/three ;; esac ; }
+		export GIT_CEILING_DIRECTORIES="$rigRoot"
+		set -e -o pipefail ; . "$rigSource/myx/myx.distro-source/builders/$1.sh"
+	) > /dev/null 2>&1
+}
+rigStageRows(){ cut -f2- "$rigRoot/.local/$2/$1-problems.index.txt" 2>/dev/null | sort | tr '\t\n' ' ;' ; }
+
+mkdir -p "$rigRoot/source/rig/three" "$rigRoot/.local/source-cache"
+rigListed=$'rig/one:locked:t\nrig/three:missing:t\nrig/two:open:t'
+rigBuilder source-process/2801-copy-exports ; rigStatus=$?
+rigAssert "a missing and an uncopied export are listed by project, and the others are copied" \
+	"$rigStatus $( cat "$rigRoot/.local/built/distro/rig/two/open" 2>/dev/null ) $( rigStageRows output output-cache )" \
+	"0 two rig/one locked export not copied 2801-copy-exports;rig/three missing export file not found 2801-copy-exports;"
+( DistroBuildProblems --clear output 2801-copy-exports ) > /dev/null 2>&1
+
+printf 'abc\n' > "$rigRoot/source/rig/one/build.number" ; printf '4\n' > "$rigRoot/source/rig/two/build.number"
+rigListed=$'rig/one build.number\nrig/two build.number'
+rigBuilder source-prepare/1201-increment ; rigStatus=$?
+rigAssert "a bad build.number is listed, and the next project is still incremented" \
+	"$rigStatus $( cat "$rigRoot/source/rig/two/build.number" ) $( rigStageRows cached source-cache )" "0 5 rig/one build.number not an integer 1201-increment;"
+( DistroBuildProblems --clear cached 1201-increment ) > /dev/null 2>&1
+
+mkdir -p "$rigRoot/source/rig/two/sh-scripts" ; : > "$rigRoot/source/rig/two/sh-scripts/RigCommand.fn.sh" ; chmod +x "$rigRoot/source/rig/two/sh-scripts/RigCommand.fn.sh"
+rigListed=$'rig/one sh one\nrig/two sh-scripts'
+rigBuilder source-prepare/1901-make-commands-no-delete ; rigStatus=$?
+rigAssert "a commands row that holds a space is listed, and the other projects are indexed" \
+	"$rigStatus $( grep -c '^rig/two RigCommand ' "$rigRoot/.local/distro-commands.txt" 2>/dev/null ) $( rigStageRows cached source-cache )" \
+	"0 1 rig/one sh custom-commands-path row holds a space 1901-make-commands-no-delete;"
+( DistroBuildProblems --clear cached 1901-make-commands-no-delete ) > /dev/null 2>&1
+
 ( DistroBuildProblems --add image checkA rig/one x "one" ) > /dev/null 2>&1
 ( DistroBuildProblems --add image checkA rig/two x "two" ) > /dev/null 2>&1
 ( DistroBuildProblems --add image checkA rig/six x "six" ) > /dev/null 2>&1
