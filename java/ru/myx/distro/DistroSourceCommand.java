@@ -188,8 +188,11 @@ public class DistroSourceCommand extends AbstractDistroCommand {
 	    throw new IllegalStateException("No queue to build");
 	}
 	try {
-	    this.doMakePackagesFromFolders();
-	    this.doSyncDistroFromCached();
+	    try {
+		this.doMakePackagesFromFolders();
+	    } finally {
+		this.doSyncDistroFromCached();
+	    }
 	    return true;
 	} finally {
 	    this.buildQueue.clear();

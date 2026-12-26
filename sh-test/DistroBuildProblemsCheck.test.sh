@@ -65,6 +65,24 @@ for rigCheck in 3895-sync-export 3896-sync-built-exports ; do
 	( DistroBuildProblems --clear image "$rigCheck" rig/two held/file ) > /dev/null 2>&1
 done
 
+mkdir -p "$rigRoot/source/rig/one" "$rigRoot/source/rig/two" "$rigRoot/.local/built/rig/one" "$rigRoot/.local/built/rig/two"
+for rigDir in "$rigRoot/source" "$rigRoot/.local/built" ; do
+	echo one > "$rigDir/rig/one/locked" ; chmod 000 "$rigDir/rig/one/locked" ; echo two > "$rigDir/rig/two/open"
+done
+for rigCheck in 3895-sync-export 3896-sync-built-exports ; do
+	(
+		MDSC_SOURCE="$rigRoot/source" MDSC_CACHED="$rigRoot/.local/none" MDSC_OUTPUT="$rigRoot/.local/built"
+		Require(){ : ; }
+		ListDistroProvides(){ printf '%s\n' "rig/one:locked:$rigCheck/one" "rig/two:open:$rigCheck/two" ; }
+		Distro(){ case "$1" in ListDistroProvides) ListDistroProvides ;; DistroBuildProblems) "$@" ;; *) echo rig/one ;; esac ; }
+		set -e -o pipefail ; . "$rigSource/myx/myx.distro-source/builders/image-prepare/$rigCheck.sh"
+	) > /dev/null 2>&1
+	rigStatus=$?
+	rigAssert "$rigCheck copies the later project past a failed one, and lists the failed one" \
+		"$rigStatus $( cat "$rigRoot/.local/output-cache/export/$rigCheck/two" 2>/dev/null ) $( rigRows )" "0 two rig/one locked export not copied $rigCheck;"
+	( DistroBuildProblems --clear image "$rigCheck" ) > /dev/null 2>&1
+done
+
 ( DistroBuildProblems --add image checkA rig/one x "one" ) > /dev/null 2>&1
 ( DistroBuildProblems --add image checkA rig/two x "two" ) > /dev/null 2>&1
 ( DistroBuildProblems --add image checkA rig/six x "six" ) > /dev/null 2>&1
@@ -92,7 +110,7 @@ wait
 rigAssert "parallel writes and clears keep every entry" "$( grep -c parallel "$rigRegistry" )" "40"
 ( DistroBuildProblems --clear image checkA ) > /dev/null 2>&1
 
-rigOutput="$( BuildDistroFromSource --continue --only 2>&1 )" ; rigStatus=$?
+rigOutput="$( BuildDistroFromSource --only 2>&1 )" ; rigStatus=$?
 rigAssert "the failed builder is registered by project and file" \
 	"$( rigRows )" "rig/alpha builders/image-prepare/1000-broken.sh builder failed with status 3 BuildDistroFromSource;"
 rigAssert "the builder after the failed one still runs" "$( grep -c 'beta ran$' <<< "$rigOutput" )" "1"
@@ -102,9 +120,9 @@ rigAssert "the build still succeeds" "$rigStatus" "0"
 
 printf 'false\ntrue\n' > "$rigRoot/source/rig/alpha/builders/image-prepare/1000-broken.sh"
 rigOutput="$( BuildDistroFromSource --only 2>&1 )" ; rigStatus=$?
-rigAssert "a builder failing before its last command is registered, and stops the build" \
-	"$(( rigStatus != 0 )) $( grep -c 'beta ran' <<< "$rigOutput" ) $( rigRows )" "1 0 rig/alpha builders/image-prepare/1000-broken.sh builder failed with status 1 BuildDistroFromSource;"
-rigAssert "and lists it before stopping" "$( grep -c 'Problem [0-9]*: rig/alpha builders/image-prepare/' <<< "$rigOutput" )" "1"
+rigAssert "a builder failing before its last command is registered, and the build goes on" \
+	"$rigStatus $( grep -c 'beta ran' <<< "$rigOutput" ) $( rigRows )" "0 1 rig/alpha builders/image-prepare/1000-broken.sh builder failed with status 1 BuildDistroFromSource;"
+rigAssert "and it is listed" "$( grep -c 'Problem [0-9]*: rig/alpha builders/image-prepare/' <<< "$rigOutput" )" "1"
 
 printf 'return 0\n' > "$rigRoot/source/rig/alpha/builders/image-prepare/1000-broken.sh"
 rigOutput="$( BuildDistroFromSource --only 2>&1 )"
@@ -117,14 +135,14 @@ printf 'return 4\n' > "$rigRoot/source/rig/alpha/builders/source-prepare/1000-br
 printf 'return 5\n' > "$rigRoot/source/rig/alpha/builders/source-process/2000-broken.sh"
 
 rigOutput="$( BuildCachedFromSource 2>&1 )" ; rigStatus=$?
-rigAssert "a source step stops at a failed builder without --continue" "$(( rigStatus != 0 )) $( grep -c 'All Builders passed' <<< "$rigOutput" )" "1 0"
+rigAssert "a source step goes on past a failed builder" "$rigStatus $( grep -c 'All Builders passed' <<< "$rigOutput" )" "0 1"
 rigAssert "and lists it too" "$( grep -c 'Problem [0-9]*: rig/alpha builders/source-prepare/' <<< "$rigOutput" )" "1"
 rigOutput="$( BuildCachedFromSource --continue 2>&1 )"
 rigAssert "the source-prepare step registers in the source cache" \
 	"$( cut -f2- "$rigRoot/.local/source-cache/cached-problems.index.txt" 2>/dev/null | tr '\t\n' ' ;' )" \
 	"rig/alpha builders/source-prepare/1000-broken.sh builder failed with status 4 BuildCachedFromSource;"
 rigAssert "and lists it after All Builders passed" "$( grep -c '^Problem [0-9]*: rig/alpha ' <<< "$rigOutput" )" "1"
-rigOutput="$( BuildOutputFromCached --continue 2>&1 )"
+rigOutput="$( BuildOutputFromCached 2>&1 )"
 rigAssert "the source-process step registers in the output cache" \
 	"$( cut -f2- "$rigRoot/.local/output-cache/output-problems.index.txt" 2>/dev/null | tr '\t\n' ' ;' )" \
 	"rig/alpha builders/source-process/2000-broken.sh builder failed with status 5 BuildOutputFromCached;"
@@ -152,10 +170,72 @@ printf 'false\ntrue\n' > "$rigRoot/source/rig/alpha/builders/source-prepare/1000
 printf 'echo stage two ran >&2\n' > "$rigRoot/source/rig/alpha/builders/source-process/2000-renamed.sh"
 printf 'return 3\n' > "$rigRoot/source/rig/alpha/builders/image-prepare/1000-broken.sh"
 rigOutput="$( BuildDistroFromSource 2>&1 )" ; rigStatus=$?
-rigAssert "the all-stages build stops at a failed source builder" "$(( rigStatus != 0 )) $( grep -c 'stage two ran$' <<< "$rigOutput" )" "1 0"
+rigAssert "the all-stages build goes on past failed builders of two stages and lists both" \
+	"$rigStatus $( grep -c 'stage two ran$' <<< "$rigOutput" ) $( grep -c 'beta ran$' <<< "$rigOutput" ) $( grep -E '^Problem [0-9]+: rig/alpha builders/(source-prepare|image-prepare)/' <<< "$rigOutput" | sort -u | grep -c . )" "0 1 1 2"
 rigOutput="$( BuildDistroFromSource --continue 2>&1 )" ; rigStatus=$?
-rigAssert "the all-stages build hands --continue to every stage" \
+rigAssert "the all-stages build still accepts --continue" \
 	"$rigStatus $( grep -c 'stage two ran$' <<< "$rigOutput" ) $( grep -c 'beta ran$' <<< "$rigOutput" )" "0 1 1"
+
+mkdir -p "$rigRoot/java" "$rigRoot/packed/rig/one/data" "$rigRoot/packed/rig/two/data"
+echo one > "$rigRoot/packed/rig/one/data/locked" ; chmod 000 "$rigRoot/packed/rig/one/data/locked"
+echo two > "$rigRoot/packed/rig/two/data/open"
+cat > "$rigRoot/java/RigPack.java" <<'RIGPACK'
+import java.lang.reflect.*;
+import java.nio.file.Paths;
+import java.util.*;
+import ru.myx.distro.prepare.*;
+public class RigPack {
+	static Field rigField(Class<?> type, String name) throws Exception {
+		for (; type != null; type = type.getSuperclass()) {
+			for (Field field : type.getDeclaredFields()) {
+				if (field.getName().equals(name)) { field.setAccessible(true); return field; }
+			}
+		}
+		throw new NoSuchFieldException(name);
+	}
+	@SuppressWarnings("unchecked")
+	public static void main(String[] args) throws Throwable {
+		Repository repository = new Repository("rig", null, new Distro());
+		Constructor<Project> project = Project.class.getDeclaredConstructor(String.class, Properties.class, Repository.class);
+		project.setAccessible(true);
+		Constructor<?> maker = Class.forName("ru.myx.distro.MakePackagesFromFolders").getDeclaredConstructor();
+		maker.setAccessible(true);
+		if (args.length > 1) {
+			for (String name : new String[] { "one", "two" }) project.newInstance(name, new Properties(), repository);
+			Class<?> source = Class.forName("ru.myx.distro.DistroSourceCommand");
+			Constructor<?> command = source.getDeclaredConstructor();
+			command.setAccessible(true);
+			Object sync = command.newInstance();
+			rigField(source, "console").set(sync, new ConsoleOutput());
+			rigField(source, "repositories").set(sync, repository.distro);
+			rigField(source, "cachedRoot").set(sync, Paths.get(args[0]));
+			rigField(source, "outputRoot").set(sync, Paths.get(args[1]));
+			source.getMethod("doSyncDistroFromCached").invoke(sync);
+			return;
+		}
+		Object context = maker.newInstance();
+		rigField(context.getClass(), "console").set(context, new ConsoleOutput());
+		rigField(context.getClass(), "cachedRoot").set(context, Paths.get(args[0]));
+		Collection<Project> queue = (Collection<Project>) rigField(context.getClass(), "buildQueue").get(context);
+		for (String name : new String[] { "one", "two" }) queue.add(project.newInstance(name, new Properties(), repository));
+		for (Method method : context.getClass().getMethods()) {
+			if (method.getName().equals("execute") && method.getParameterCount() == 1) { method.invoke(context, context); return; }
+		}
+	}
+}
+RIGPACK
+rigJars="$rigSource/lib/lib.tukaani-xz-java/jars/org.tukaani.xz_1.10.0.jar:$rigSource/lib/lib.apache-commons-compress/jars/commons-compress-1.12.jar"
+javac -nowarn -cp "$rigJars" -d "$rigRoot/java/bin" -sourcepath "$rigSource/myx/myx.distro-system/java" "$rigRoot/java/RigPack.java" "$rigSource/myx/myx.distro-system/java/ru/myx/distro/MakePackagesFromFolders.java" "$rigSource/myx/myx.distro-system/java/ru/myx/distro/DistroSourceCommand.java" || exit 1
+rigOutput="$( java -cp "$rigRoot/java/bin:$rigJars" RigPack "$rigRoot/packed" 2>&1 )" ; rigStatus=$?
+rigAssert "packaging goes on past a failed project, fails at the end and names it" \
+	"$(( rigStatus != 0 )) $( ls "$rigRoot/packed/rig/two" | grep -q '^data\.' && echo 1 ) $( grep -c 'not packed: rig/one$' <<< "$rigOutput" )" "1 1 1"
+
+mkdir -p "$rigRoot/synced/distro" "$rigRoot/packed/rig/one" "$rigRoot/packed/rig/two"
+echo one > "$rigRoot/packed/rig/one/java.jar" ; chmod 000 "$rigRoot/packed/rig/one/java.jar"
+echo two > "$rigRoot/packed/rig/two/java.jar"
+rigOutput="$( java -cp "$rigRoot/java/bin:$rigJars" RigPack "$rigRoot/packed" "$rigRoot/synced" 2>&1 )" ; rigStatus=$?
+rigAssert "the distro sync goes on past a failed project, fails at the end and names it" \
+	"$(( rigStatus != 0 )) $( cat "$rigRoot/synced/distro/rig/two/java.jar" 2>/dev/null ) $( grep -c 'not synced: rig/one$' <<< "$rigOutput" )" "1 two 1"
 
 if [ "$rigFailCount" -eq 0 ] ; then
 	echo "BUILD PROBLEMS CHECK PASSED: $rigPassCount assertion(s)"

@@ -2,7 +2,9 @@ package ru.myx.distro;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 
 import ru.myx.distro.prepare.ConsoleOutput;
 import ru.myx.distro.prepare.Distro;
@@ -40,64 +42,74 @@ public class MakePackagesFromFolders extends AbstractDistroCommand {
 
 	context.console.outDebug("buildQueue size: ", String.valueOf(this.buildQueue.size()));
 
+	final List<String> failed = new ArrayList<>();
 	for (final Project project : this.buildQueue) {
-	    context.console.outDebug("making packages for project: ", project);
+	    try {
+		context.console.outDebug("making packages for project: ", project);
 
-	    final Path projectRoot = cachedRoot.resolve(project.repo.name).resolve(project.name);
+    	    final Path projectRoot = cachedRoot.resolve(project.repo.name).resolve(project.name);
 
-	    final Path checkJava = projectRoot.resolve("java");
-	    if (Files.isDirectory(checkJava)) {
+    	    final Path checkJava = projectRoot.resolve("java");
+    	    if (Files.isDirectory(checkJava)) {
 
-		final FolderPackCommand command = new FolderPackCommand(//
-			FolderPackOption.DELETE_MISSNG, //
-			FolderPackOption.APPEND_EXTENSION, //
-			FolderPackOption.KEEP_DATE //
-		);
+    		final FolderPackCommand command = new FolderPackCommand(//
+    			FolderPackOption.DELETE_MISSNG, //
+    			FolderPackOption.APPEND_EXTENSION, //
+    			FolderPackOption.KEEP_DATE //
+    		);
 
-		command.console = this.console;
-		command.addSourceRoot(checkJava);
-		command.setTargetFile(checkJava);
+    		command.console = this.console;
+    		command.addSourceRoot(checkJava);
+    		command.setTargetFile(checkJava);
 
-		command.doPackAllTypes();
-		// command.setPackType(FolderPackType.PACK_JAR);
-		// command.doPack();
+    		command.doPackAllTypes();
+    		// command.setPackType(FolderPackType.PACK_JAR);
+    		// command.doPack();
+    	    }
+
+    	    final Path checkData = projectRoot.resolve("data");
+    	    if (Files.isDirectory(checkData)) {
+
+    		final FolderPackCommand command = new FolderPackCommand(//
+    			FolderPackOption.DELETE_MISSNG, //
+    			FolderPackOption.APPEND_EXTENSION, //
+    			FolderPackOption.KEEP_DATE //
+    		);
+
+    		command.console = this.console;
+    		command.addSourceRoot(checkData);
+    		command.setTargetFile(checkData);
+
+    		command.doPackAllTypes();
+    		// command.setPackType(FolderPackType.PACK_TXZ);
+    		// command.doPack();
+    	    }
+
+    	    final Path checkDocs = projectRoot.resolve("docs");
+    	    if (Files.isDirectory(checkDocs)) {
+
+    		final FolderPackCommand command = new FolderPackCommand(//
+    			FolderPackOption.DELETE_MISSNG, //
+    			FolderPackOption.APPEND_EXTENSION, //
+    			FolderPackOption.KEEP_DATE //
+    		);
+
+    		command.console = this.console;
+    		command.addSourceRoot(checkDocs);
+    		command.setTargetFile(checkDocs);
+
+    		command.doPackAllTypes();
+    		// command.setPackType(FolderPackType.PACK_TXZ);
+    		// command.doPack();
+    	    }
+	    } catch (final Exception e) {
+		e.printStackTrace();
+		failed.add(project.repo.name + '/' + project.name);
 	    }
+	}
 
-	    final Path checkData = projectRoot.resolve("data");
-	    if (Files.isDirectory(checkData)) {
-
-		final FolderPackCommand command = new FolderPackCommand(//
-			FolderPackOption.DELETE_MISSNG, //
-			FolderPackOption.APPEND_EXTENSION, //
-			FolderPackOption.KEEP_DATE //
-		);
-
-		command.console = this.console;
-		command.addSourceRoot(checkData);
-		command.setTargetFile(checkData);
-
-		command.doPackAllTypes();
-		// command.setPackType(FolderPackType.PACK_TXZ);
-		// command.doPack();
-	    }
-
-	    final Path checkDocs = projectRoot.resolve("docs");
-	    if (Files.isDirectory(checkDocs)) {
-
-		final FolderPackCommand command = new FolderPackCommand(//
-			FolderPackOption.DELETE_MISSNG, //
-			FolderPackOption.APPEND_EXTENSION, //
-			FolderPackOption.KEEP_DATE //
-		);
-
-		command.console = this.console;
-		command.addSourceRoot(checkDocs);
-		command.setTargetFile(checkDocs);
-
-		command.doPackAllTypes();
-		// command.setPackType(FolderPackType.PACK_TXZ);
-		// command.doPack();
-	    }
+	if (!failed.isEmpty()) {
+	    throw new IllegalStateException("not packed: " + String.join(", ", failed));
 	}
 
 	return true;

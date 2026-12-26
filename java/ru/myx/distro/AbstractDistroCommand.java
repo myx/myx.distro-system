@@ -840,6 +840,7 @@ public abstract class AbstractDistroCommand extends AbstractRepositoryCommand {
 
 	this.console.outDebug("synching cached-to-distro: distro: ", distroRoot);
 
+	final List<String> failed = new ArrayList<>();
 	for (final Repository repository : this.repositories.getRepositories()) {
 	    final String repositoryName = repository.getName();
 	    final Path repositoryCached = cachedRoot.resolve(repositoryName);
@@ -861,41 +862,50 @@ public abstract class AbstractDistroCommand extends AbstractRepositoryCommand {
 	    }
 
 	    for (final Project project : repository.getProjects()) {
-		final String projectName = project.getName();
-		final Path projectCached = repositoryCached.resolve(projectName);
-		final Path projectDistro = repositoryDistro.resolve(projectName);
+		try {
+    		final String projectName = project.getName();
+    		final Path projectCached = repositoryCached.resolve(projectName);
+    		final Path projectDistro = repositoryDistro.resolve(projectName);
 
-		for (final String fileName : new String[] { //
-			"project.inf", "project-index.env.inf", "data.tbz", "docs.tbz", "java.jar",//
-		}) {
+    		for (final String fileName : new String[] { //
+    			"project.inf", "project-index.env.inf", "data.tbz", "docs.tbz", "java.jar",//
+    		}) {
 
-		    final FileSyncCommand command = new FileSyncCommand(//
-			    FileSyncOption.DELETE_MISSNG, //
-			    FileSyncOption.KEEP_DATE);
+    		    final FileSyncCommand command = new FileSyncCommand(//
+    			    FileSyncOption.DELETE_MISSNG, //
+    			    FileSyncOption.KEEP_DATE);
 
-		    command.console = this.console;
-		    command.setSourceFile(projectCached.resolve(fileName));
-		    command.setTargetFile(projectDistro.resolve(fileName));
+    		    command.console = this.console;
+    		    command.setSourceFile(projectCached.resolve(fileName));
+    		    command.setTargetFile(projectDistro.resolve(fileName));
 
-		    command.doSync();
-		}
-		for (final String folderName : new String[] { //
-			"jars", "host", "image-process" }) {
+    		    command.doSync();
+    		}
+    		for (final String folderName : new String[] { //
+    			"jars", "host", "image-process" }) {
 
-		    final FolderSyncCommand command = new FolderSyncCommand(//
-			    FolderSyncOption.DELETE_MISSNG, //
-			    FolderSyncOption.IGNORE_HIDDEN, //
-			    FolderSyncOption.KEEP_DATES //
-		    );
+    		    final FolderSyncCommand command = new FolderSyncCommand(//
+    			    FolderSyncOption.DELETE_MISSNG, //
+    			    FolderSyncOption.IGNORE_HIDDEN, //
+    			    FolderSyncOption.KEEP_DATES //
+    		    );
 
-		    command.console = this.console;
-		    command.addSourceRoot(projectCached.resolve(folderName));
-		    command.setTargetRoot(projectDistro.resolve(folderName));
-		    command.addExcludeName("CVS");
+    		    command.console = this.console;
+    		    command.addSourceRoot(projectCached.resolve(folderName));
+    		    command.setTargetRoot(projectDistro.resolve(folderName));
+    		    command.addExcludeName("CVS");
 
-		    command.doSync();
+    		    command.doSync();
+    		}
+		} catch (final Exception e) {
+		    e.printStackTrace();
+		    failed.add(repositoryName + '/' + project.getName());
 		}
 	    }
+	}
+
+	if (!failed.isEmpty()) {
+	    throw new IllegalStateException("not synced: " + String.join(", ", failed));
 	}
     }
 
