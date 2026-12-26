@@ -24,12 +24,13 @@ esac
 
 [ -z "$MDSC_DETAIL" ] || echo "| $MDSC_CMD: --all-${idx} using awk index join" >&2
 
-local indexFilter="$(
+local indexFilter indexSequence
+indexFilter="$(
 	DistroSystemContext --index-${idx%'-merged'} cat
-)"
-local indexSequence="$(
+)" || { set +e ; return 1 ; }
+indexSequence="$(
 	DistroSystemContext --index-sequence cat
-)"
+)" || { set +e ; return 1 ; }
 
 awk '
 	FNR==NR {
@@ -52,4 +53,4 @@ awk '
 <( echo "$indexSequence" ) \
 < /dev/null
 
-return 0
+return

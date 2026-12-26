@@ -32,7 +32,7 @@ ListDistroProvides(){
 			;;
 			--*)
 				Distro ListDistroProjects --select-execute-default ListDistroProvides "$@"
-				return 0
+				return
 			;;
 			*)
 				break

@@ -32,7 +32,7 @@ ListDistroKeywords(){
 			;;
 			--*)
 				Distro ListDistroProjects --select-execute-default ListDistroKeywords "$@"
-				return 0
+				return
 			;;
 			*)
 				break

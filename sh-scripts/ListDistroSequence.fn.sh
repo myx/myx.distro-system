@@ -48,7 +48,7 @@ ListDistroSequence(){
 			;;
 			--*)
 				Distro ListDistroProjects --select-execute-default ListDistroSequence "$@"
-				return 0
+				return
 			;;
 			*)
 				echo "$MDSC_CMD: ⛔ ERROR: invalid option: $1" >&2

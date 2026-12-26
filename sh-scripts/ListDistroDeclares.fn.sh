@@ -32,7 +32,7 @@ ListDistroDeclares(){
 			;;
 			--*)
 				Distro ListDistroProjects --select-execute-default ListDistroDeclares "$@"
-				return 0
+				return
 			;;
 			*)
 				break
