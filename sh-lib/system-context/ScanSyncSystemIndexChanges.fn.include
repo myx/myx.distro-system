@@ -29,6 +29,7 @@ rsync -rtpiO -vv $dryRun --delete --delete-excluded \
 	--out-format='%i %n' \
 	--exclude='.*' \
 	--exclude='*.tmp' \
+	--exclude='*.tmp.*' \
 	"$MDSC_CACHED/" "$INDEX_ROOT/" \
 | case "$MDSC_DETAIL" in
 	'')
