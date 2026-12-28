@@ -201,12 +201,10 @@ public class DistroSourceCommand extends AbstractDistroCommand {
 
     public void doMakePackagesFromFolders() throws Exception {
 
-	final Project project = this.repositories.getProject("myx/myx.distro-deploy");
-	if (project == null) {
-	    throw new IllegalStateException("Need myx.distro-deploy project available!");
-	}
-
-	this.doRunJavaFromProject(project, "ru.myx.distro.MakePackagesFromFolders", new ArrayList<>());
+	final MakePackagesFromFolders command = new MakePackagesFromFolders();
+	command.deriveFrom(this);
+	command.arguments = new ArrayList<String>().iterator();
+	command.execute(command);
     }
 
     public void doPrepareBuild() throws Exception {
