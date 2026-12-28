@@ -2,7 +2,8 @@
 ## Behavioural check: the prune script of DistroImageSync names checkouts under the workspace's source/
 ## folder, whatever tier the caller's context holds, and never a folder of the built cache.
 rigSource="$( cd "$( dirname "$0" )/../../.." && pwd -P )" || exit 1
-rigRoot="$( mktemp -d "${TMPDIR:-/tmp}/SyncOrphanSourceCheck.XXXXXX" )" || exit 1
+: "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
+mkdir -p "$MMDAPP/.local/temp" && rigRoot="$( mktemp -d "$MMDAPP/.local/temp/SyncOrphanSourceCheck.XXXXXX" )" || exit 1
 rigRoot="$( cd "$rigRoot" && pwd -P )" || exit 1
 trap 'rm -rf -- "$rigRoot"' EXIT
 
