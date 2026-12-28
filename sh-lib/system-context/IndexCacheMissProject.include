@@ -44,10 +44,10 @@ if [ "$MDSC_NO_CACHE" != "--no-cache" ]; then
 		mv -f -- "$cacheFile.$$.tmp" "$cacheFile"
 		# eval export "${env}='$cacheFile'" # <<<--- no env here, unless ochestrated with MDSC_PRJ_NAME
 
-		[ 'cat ' != "$cmd $1" ] || { cat "$cacheFile" ; return 0 ; }
+		[ 'cat ' != "$cmd $1" ] || { cat "$cacheFile" ; return ; }
 
 		"$cmd" "$@" "$cacheFile"
-		return 0
+		return
 
 	fi
 fi
@@ -61,8 +61,8 @@ fi
 
 if [ 'cat ' = "$cmd $1" ]; then
 	. "$MDLT_ORIGIN/$gen"
-	return 0
+	return
 fi
 
 . "$MDLT_ORIGIN/$gen" | "$cmd" "$@"
-return 0
+return

@@ -55,10 +55,10 @@ if [ "$MDSC_NO_CACHE" != "--no-cache" ]; then
 		mv -f -- "$cacheFile.$$.tmp" "$cacheFile"
 		eval export "${env}='$cacheFile'"
 
-		[ 'cat ' != "$cmd $1" ] || { cat "$cacheFile" ; return 0 ; }
+		[ 'cat ' != "$cmd $1" ] || { cat "$cacheFile" ; return ; }
 
 		"$cmd" "$@" "$cacheFile"
-		return 0
+		return
 
 	fi
 

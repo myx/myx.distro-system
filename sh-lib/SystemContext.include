@@ -155,7 +155,7 @@ if ! type DistroSystemContext >/dev/null 2>&1 ; then
 					if [ -f "${!env}" ]; then
 						[ full != "$MDSC_DETAIL" ] || echo "| $MDSC_CMD: SystemContext: --index-* using env-cached file ($idx)" >&2
 						"$cmd" "$@" "${!env}"
-						return 0
+						return
 					fi
 					if [ -d "$MDSC_CACHED" ] ; then
 						cacheFile="$MDSC_CACHED/distro-$idx.txt"
@@ -166,7 +166,7 @@ if ! type DistroSystemContext >/dev/null 2>&1 ; then
 							; then
 								[ full != "$MDSC_DETAIL" ] || echo "| $MDSC_CMD: SystemContext: --index-* using cached ($idx)" >&2
 								"$cmd" "$@" "$cacheFile"
-								return 0
+								return
 							fi
 						fi
 					fi
@@ -200,7 +200,7 @@ if ! type DistroSystemContext >/dev/null 2>&1 ; then
 					$1 in map { print ; }
 				' \
 				| "$cmd" "$@"
-				return 0
+				return
 			;;
 			# unrolls '.', '*', '**' by filter prefix
 			--unroll-filter-index-*|--intersect-unroll-filter-index-*)
@@ -314,7 +314,7 @@ if ! type DistroSystemContext >/dev/null 2>&1 ; then
 					}
 				' \
 				| "$cmd" "$@"
-				return 0
+				return
 			;;
 			# unrolls '.', '*', '**' by filter prefix and matches next argument
 			--project-index-*)
@@ -349,7 +349,7 @@ if ! type DistroSystemContext >/dev/null 2>&1 ; then
 							; then
 								[ full != "$MDSC_DETAIL" ] || echo "| $MDSC_CMD: SystemContext: --project-index-* using cached ($idx)" >&2
 								"$cmd" "$@" "$cacheFile"
-								return 0
+								return
 							fi
 						fi
 					fi
@@ -382,7 +382,7 @@ if ! type DistroSystemContext >/dev/null 2>&1 ; then
 					$1 in map { print ; }
 				' \
 				| "$cmd" "$@"
-				return 0
+				return
 			;;
 			--uncache|--uncache-index)
 				shift
