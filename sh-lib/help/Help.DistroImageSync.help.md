@@ -48,7 +48,8 @@
 		--script-prune-orphaned-projects
 			Runs --list-orphaned-projects, then for each orphaned path prints an executable
 			'rm -rf <path>' line if it's a clean git checkout, or a '# skip (dirty|no-git): <path>'
-			comment line otherwise. Only prints — never deletes anything itself.
+			comment line otherwise. Only prints — never deletes anything itself. The paths are
+			checkouts under the workspace's source/ folder.
 
 		--script-from-stdin-repo-list [syncMode]
 			Reads stdin repo triplets and prints generated sync script.

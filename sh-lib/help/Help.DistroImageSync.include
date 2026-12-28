@@ -49,6 +49,7 @@ echo >&2
 echo "    --script-prune-orphaned-projects" >&2
 echo "                Displays 'rm -rf' lines for orphaned projects that are clean git checkouts," >&2
 echo "                and '# skip (...)' comment lines for dirty or non-git ones. Never executes." >&2
+echo "                The paths are checkouts under source/." >&2
 echo "                This command doesn't need project selector and any other arguments." >&2
 echo >&2
 echo "    --print-source-{prepare-pull|process-push}" >&2

@@ -244,6 +244,8 @@ DistroImageSync(){
 				fi
 
 				local orphanPath
+				## source/ itself, never the input tier: the lines it prints remove checkouts, and a caller on a built tier holds MDSC_SOURCE at the source cache.
+				local MDSC_SOURCE="$MMDAPP/source"
 
 				( set -o pipefail
 				DistroImageSync --list-orphaned-projects \
