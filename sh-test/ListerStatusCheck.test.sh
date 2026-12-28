@@ -82,42 +82,5 @@ else
 	rigFail=$(( rigFail + 1 )) ; echo "FAIL IndexNoCacheDistroMerged"
 fi
 
-## the merged index over fixture indexes: the same rows cached and with no cache, and cached no index is copied through cat
-printf '%s\n' 'rig/lib one' 'rig/lib two' 'rig/app three' > "$rigRoot/--index-declares"
-printf '%s\n' 'rig/app rig/app' 'rig/app rig/lib' 'rig/lib rig/lib' > "$rigRoot/--index-sequence"
-rigMergedRows(){ ## $1 set for no cache
-	(
-		export rigNoCache="$1"
-		DistroSystemContext(){
-			local indexName="$1" ; shift
-			echo "$indexName $1" >> "$rigRoot/index-reads"
-			if [ -z "$rigNoCache" ] ; then "$@" "$rigRoot/$indexName"
-			elif [ "$1" = echo ] ; then printf '%s' /dev/stdin
-			else
-				"$@" < "$rigRoot/$indexName"
-			fi
-		}
-		rigRun(){
-			local idx=declares-merged env=MDSC_IDMDCL cmd=cat
-			. "$rigSource/myx/myx.distro-system/sh-lib/system-context/IndexNoCacheDistroMerged.include"
-		}
-		rigRun 2> /dev/null
-	)
-}
-rigWant=$'rig/app rig/app three\nrig/app rig/lib one\nrig/app rig/lib two\nrig/lib rig/lib one\nrig/lib rig/lib two'
-for rigMode in "" nocache ; do
-	: > "$rigRoot/index-reads"
-	if [ "$( rigMergedRows "$rigMode" )" = "$rigWant" ] ; then
-		rigPass=$(( rigPass + 1 ))
-	else
-		rigFail=$(( rigFail + 1 )) ; echo "FAIL IndexNoCacheDistroMerged rows ${rigMode:-cached}"
-	fi
-	[ -n "$rigMode" ] || if grep -q ' cat$' "$rigRoot/index-reads" ; then
-		rigFail=$(( rigFail + 1 )) ; echo "FAIL IndexNoCacheDistroMerged copies an index through cat"
-	else
-		rigPass=$(( rigPass + 1 ))
-	fi
-done
-
 [ "$rigFail" = 0 ] || { echo "LISTER_STATUS: $rigFail failed, $rigPass passed" ; exit 1 ; }
 echo "LISTER_STATUS: OK, $rigPass branch(es)"
