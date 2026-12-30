@@ -91,6 +91,7 @@ rigBuilder(){ ## stage folder and builder name; rigListed holds what the listing
 		MDSC_SOURCE="$rigRoot/source" MDSC_CACHED="$rigRoot/.local/none" MDSC_OUTPUT="$rigRoot/.local/built" BUILD_STAMP=
 		unset -f Parallel ; . "$( myx.common which lib/parallel )"
 		Distro(){ case "$1" in ListDistroProvides|ListDistroDeclares) printf '%s\n' "$rigListed" ;; DistroBuildProblems) "$@" ;; *) printf '%s\n' rig/one rig/two rig/three ;; esac ; }
+		Require(){ : ; } ; ListDistroProvides(){ printf '%s\n' "$rigListed" ; }
 		export GIT_CEILING_DIRECTORIES="$rigRoot"
 		set -e -o pipefail ; . "$rigSource/myx/myx.distro-source/builders/$1.sh"
 	) > /dev/null 2>&1
@@ -119,6 +120,34 @@ rigAssert "a commands row that holds a space is listed, and the other projects a
 	"$rigStatus $( grep -c '^rig/two RigCommand ' "$rigRoot/.local/distro-commands.txt" 2>/dev/null ) $( rigStageRows cached source-cache )" \
 	"0 1 rig/one sh custom-commands-path row holds a space 1901-make-commands-no-delete;"
 ( DistroBuildProblems --clear cached 1901-make-commands-no-delete ) > /dev/null 2>&1
+
+mkdir -p "$rigRoot/source/rig/one/host/tarball" "$rigRoot/source/rig/two/host/tarball"
+echo one > "$rigRoot/source/rig/one/host/tarball/locked" ; chmod 000 "$rigRoot/source/rig/one/host/tarball/locked"
+echo two > "$rigRoot/source/rig/two/host/tarball/open"
+rigListed=$'rig/one project-source.tgz\nrig/two project-source.tgz'
+rigBuilder source-process/2211-project-source ; rigStatus=$?
+rigAssert "a project whose source is not packed is listed, and the next one is packed" \
+	"$rigStatus $( tar -tzf "$rigRoot/.local/built/distro/rig/two/project-source.tgz" 2>/dev/null | grep -c 'host/tarball/open$' ) $( rigStageRows output output-cache )" \
+	"0 1 rig/one project-source.tgz archive not packed 2211-project-source;"
+( DistroBuildProblems --clear output 2211-project-source ) > /dev/null 2>&1
+
+rigListed=$'rig/one host-tarball.tbz\nrig/two host-tarball.tbz'
+rigBuilder source-process/2211-host-tarball ; rigStatus=$?
+rigAssert "a project whose host tarball is not packed is listed, and the next one is packed" \
+	"$rigStatus $( tar -tjf "$rigRoot/.local/built/distro/rig/two/host-tarball.tbz" 2>/dev/null | grep -c 'open$' ) $( rigStageRows output output-cache )" \
+	"0 1 rig/one host-tarball.tbz archive not packed 2211-host-tarball;"
+( DistroBuildProblems --clear output 2211-host-tarball ) > /dev/null 2>&1
+chmod 600 "$rigRoot/source/rig/one/host/tarball/locked"
+
+mkdir -p "$rigRoot/.local/built/distro/rig/one/merged" "$rigRoot/.local/built/distro/rig/two" "$rigRoot/.local/built/distro/rig/three"
+echo part > "$rigRoot/source/rig/three/part.sh"
+printf 'kept\n' > "$rigRoot/source/rig/three/locked.sh" ; chmod 000 "$rigRoot/source/rig/three/locked.sh"
+rigListed=$'rig/one:part.sh:merged\nrig/three:locked.sh:merged\nrig/two:part.sh:merged'
+rigBuilder source-process/2301-merge-scripts ; rigStatus=$?
+rigAssert "a merge that cannot write or cannot read a part is listed, and the next one is merged" \
+	"$rigStatus $( grep -c '^part$' "$rigRoot/.local/built/distro/rig/two/merged" 2>/dev/null ) $( rigStageRows output output-cache )" \
+	"0 1 rig/one merged scripts not merged 2301-merge-scripts;rig/three merged scripts not merged 2301-merge-scripts;"
+( DistroBuildProblems --clear output 2301-merge-scripts ) > /dev/null 2>&1
 
 ( DistroBuildProblems --add image checkA rig/one x "one" ) > /dev/null 2>&1
 ( DistroBuildProblems --add image checkA rig/two x "two" ) > /dev/null 2>&1
