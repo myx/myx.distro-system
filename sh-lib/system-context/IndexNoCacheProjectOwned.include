@@ -25,7 +25,7 @@ case "$idx" in
 esac
 
 if [ ! -f "$MDSC_SOURCE/$MDSC_PRJ_NAME/project.inf" ]; then
-	echo "$MDSC_CMD: ⛔ ERROR: $MDSC_PRJ_NAME: project.inf file is required." >&2
+	echo "$MDSC_CMD: ⛔ ERROR: $MDSC_PRJ_NAME: project.inf file is required. If the index is stale: ingest the source (DistroSourcePrepare.fn.sh --ingest-distro-index-from-source)." >&2
 	set +e ; return 1
 fi
 
